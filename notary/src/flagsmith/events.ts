@@ -48,6 +48,8 @@ function windowClause(window: TimeWindow, params: unknown[]): string {
   return clause;
 }
 
+// The identifier column is nullable, but an event without one cannot be tied
+// to an identity, so both queries leave such rows out.
 export class PgEventStore implements EventStore {
   private readonly pool: pg.Pool;
 
@@ -59,7 +61,7 @@ export class PgEventStore implements EventStore {
     const params: unknown[] = [query.environmentKey, EXPOSURE_EVENT, query.featureName];
     const sql =
       `SELECT identifier, value, timestamp, traits FROM ${EVENTS_TABLE}` +
-      ` WHERE environment_key = $1 AND event = $2 AND feature_name = $3` +
+      ` WHERE environment_key = $1 AND event = $2 AND feature_name = $3 AND identifier IS NOT NULL` +
       windowClause(query, params) +
       ` ORDER BY timestamp, id`;
     const { rows } = await this.pool.query<{ identifier: string; value: string | null; timestamp: Date; traits: string | null }>(
@@ -79,7 +81,7 @@ export class PgEventStore implements EventStore {
     const params: unknown[] = [query.environmentKey, query.events];
     const sql =
       `SELECT identifier, event, value, timestamp FROM ${EVENTS_TABLE}` +
-      ` WHERE environment_key = $1 AND event = ANY($2)` +
+      ` WHERE environment_key = $1 AND event = ANY($2) AND identifier IS NOT NULL` +
       windowClause(query, params) +
       ` ORDER BY timestamp, id`;
     const { rows } = await this.pool.query<{ identifier: string; event: string; value: string | null; timestamp: Date }>(

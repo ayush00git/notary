@@ -80,6 +80,11 @@ export interface MetricResult {
 
 /** What Flagsmith itself reports for an experiment. */
 export interface ReportedResults {
+  /**
+   * When Flagsmith computed these results. While an experiment runs, this is
+   * also the end of the window they cover, so pass it as the window end when
+   * rebuilding results from raw events.
+   */
   asOf: Date | null;
   isFinal: boolean;
   /** Null in the standard flow on current Flagsmith; see Flagsmith/flagsmith#9128. */
