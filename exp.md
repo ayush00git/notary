@@ -100,42 +100,59 @@ login is `FLAGSMITH_ADMIN_EMAIL` and `FLAGSMITH_ADMIN_PASSWORD` in `infra/flagsm
 
 ```sh
 cd ../notary
-node scripts/verify-assignment.ts "$EXP" | jq '{
-  misreported: .assignment.summary,
-  chance_buy_now_wins: (.certifiedCheck.evidence.comparisons[0] | {
-    flagsmith_reported: .reported.chanceToWin,
-    only_removing_misreported: .untrustedRemoved.chanceToWin,
-    counted_as_assigned: .asAssigned.chanceToWin }),
-  verdict: .certifiedCheck.summary }'
+node src/cli.ts audit "$EXP" --no-refresh
 ```
 
-You should see something like:
+`--no-refresh` makes Notary audit the results you just looked at in step 3. Without it,
+Notary asks Flagsmith to recompute first, which Flagsmith refuses within 5 minutes of the
+last refresh.
 
-```json
-{
-  "misreported": "63 of 600 exposed identities (10.5%) report a variant Flagsmith's bucketing did not give them. 63 of 63 mismatches were counted in \"buy_now\", so the error favours that arm.",
-  "chance_buy_now_wins": {
-    "flagsmith_reported": 0.9976176635874034,
-    "only_removing_misreported": 0.9885406297826942,
-    "counted_as_assigned": 0.838544484554571
-  },
-  "verdict": "\"buy_now\" on checkout_purchase_...: Flagsmith reports 99.8% chance to win (winning), but it is 83.9% (inconclusive) when every identity is counted in the variant Flagsmith assigned it."
-}
+You should see something like this (from a real run):
+
+```text
+Notary audit of experiment 14 "checkout_button_mwxymehm" (running)
+Flag checkout_button_mwxymehm, rollout 100%
+
+What Flagsmith reports for "purchase", as of 2026-11-26T20:06:50.177Z:
+  buy_now             346 users   24.9%  chance to win 99.8% (winning)
+  control             254 users   10.2%
+
+Checks:
+  [FAIL] Reported variants match Flagsmith bucketing
+         63 of 600 exposed identities (10.5%) report a variant Flagsmith's bucketing did not give them. 63 of 63 mismatches were counted in "buy_now", so the error favours that arm.
+  [FAIL] Result holds once untrusted identities are corrected
+         "buy_now" on checkout_purchase_mwxymehm: Flagsmith reports 99.8% chance to win (winning), but it is 83.9% (inconclusive) when every identity is counted in the variant Flagsmith assigned it.
+  [FAIL] Sample ratio
+         Exposures do not match the configured split (p = 0.0002: buy_now 346 vs 300 expected, control 254 vs 300 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.
+  [PASS] Multiple arms: checkout_purchase_mwxymehm
+         Only one treatment arm, so the 95% bar needs no correction.
+  [SKIP] Guardrails
+         This experiment has no guardrail metrics.
+  [PASS] False-win rate
+         Run this way (1 treatment arm, results read 1 time, 300 identities per arm), an experiment with no real difference shows a winner about 1.7% of the time, against a nominal 5.0%.
+
+Verdict: DON'T SHIP: the result cannot be trusted as it stands.
+  - Failed: Reported variants match Flagsmith bucketing.
+  - Failed: Result holds once untrusted identities are corrected.
+  - Failed: Sample ratio.
 ```
 
 How to read it:
 
-- **`misreported`**: about one shopper in ten was reported under "Buy now" although
+- **First check**: about one shopper in ten was reported under "Buy now" although
   Flagsmith assigned them "Checkout". All of the errors point the same way.
-- **`flagsmith_reported`**: the wrong score from step 3.
-- **`only_removing_misreported`**: dropping those shoppers barely helps, because their
-  correctly reported twins stay in the "Buy now" group.
-- **`counted_as_assigned`**: putting every shopper back in the group Flagsmith assigned
-  them removes the win. Anything under 95% means no winner is proven.
+- **Second check**: this is the drop. Flagsmith's 99.8% becomes 83.9% once every shopper
+  is counted in the group Flagsmith assigned them. Anything under 95% means no winner is
+  proven.
+- **Third check**: the 50/50 split came out as 346 to 254, which chance does not explain.
+  Flagsmith's own version of this check returned nothing.
 
 Your numbers will differ from these. Each run creates a new flag, so shoppers are assigned
 differently. In our runs the wrong score was between 97% and 99.8%, and the corrected one
 was 49% and 84%. With no real difference it can land anywhere, and only rarely above 95%.
+
+The command exits with 1 when the verdict is "don't ship", 0 when a winner can be
+approved, and 2 when there is no winner.
 
 ## Step 5 (optional): see the bug and the fix
 
@@ -155,8 +172,7 @@ The fix is to let the SDK record the exposure, which it only does once flags hav
 flagsmith.getExperimentFlag(flagName);
 ```
 
-Change the line, then repeat steps 2 to 4. Step 4 should now report zero misreported
-shoppers and identical numbers on all three lines. Revert the change afterwards: the bug
+Change the line, then repeat steps 2 to 4. Step 4 should now pass the first three checks. Revert the change afterwards: the bug
 is meant to stay in the demo so the agent can find it later.
 
 One caveat: after the fix the result is usually inconclusive, but in about 1 run in 11
@@ -168,5 +184,8 @@ Flagsmith calls "Buy now" a loser by chance at this sample size.
   `null`, you refreshed too early or twice; create a new experiment from step 2.
 - Stop the store with Ctrl+C in terminal 1. Stop Flagsmith with
   `docker compose -p flagsmith down` in `infra/`; the data is kept.
-- `verify-assignment.ts` is a development script. The single `notary audit` command with
-  a ship or don't-ship verdict is the next phase.
+- A clean result with a real winner ends in "CERTIFIABLE". A person then approves it with
+  `node src/cli.ts approve <report.json> --variant <key> --by <name>`, which asks for
+  confirmation at the terminal, and `node src/cli.ts ship <certificate.json> --report
+  <report.json>` completes the experiment in Flagsmith. Write the report with
+  `--out reports/<name>.json`; that folder is gitignored.
