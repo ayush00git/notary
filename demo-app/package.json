@@ -1,0 +1,27 @@
+{
+  "name": "notary-demo-store",
+  "private": true,
+  "type": "module",
+  "description": "A tiny store with one A/B-tested checkout button, plus scripts to set up an experiment and drive synthetic shoppers through it.",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "setup": "node scripts/setup.mjs",
+    "traffic": "node scripts/traffic.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@flagsmith/flagsmith": "^12.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.65.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}
