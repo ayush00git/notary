@@ -184,6 +184,9 @@ export interface NewExperiment {
 
 export type RefreshOutcome = { accepted: true } | { accepted: false; retryAfterSeconds: number | null };
 
+/** What the flag serves once an experiment is completed. */
+export type RolloutDecision = { decision: 'control' } | { decision: 'disable' } | { decision: 'variant'; optionId: number };
+
 export class FlagsmithAdmin {
   private readonly apiUrl: string;
   private readonly adminKey: string;
@@ -252,6 +255,52 @@ export class FlagsmithAdmin {
     return { accepted: true };
   }
 
+  /**
+   * Changes the share of identities that enter the experiment. Flagsmith's
+   * rollout endpoint rejects a partial body, so the current rollout is read
+   * and sent back whole with only the percentage changed.
+   */
+  async setRolloutPercentage(environmentKey: string, experimentId: number, percentage: number): Promise<void> {
+    const base = `/environments/${environmentKey}/experiments/${experimentId}`;
+    const api = await this.request<{ experiment_rollout: Record<string, unknown> | null }>('GET', `${base}/`);
+    const rollout = api.experiment_rollout;
+    if (!rollout) throw new Error(`Experiment ${experimentId} has no rollout to change.`);
+    await this.request('PATCH', `${base}/rollout/`, {
+      enabled: rollout.enabled,
+      rollout_percentage: percentage,
+      feature_state_value: rollout.feature_state_value,
+      multivariate_feature_state_values: rollout.multivariate_feature_state_values,
+    });
+  }
+
+  /**
+   * Stops enrolment and exposure recording. It does NOT stop the variants
+   * being served: identities already inside the rollout keep getting them.
+   */
+  async pauseExperiment(environmentKey: string, experimentId: number): Promise<void> {
+    await this.request('POST', `/environments/${environmentKey}/experiments/${experimentId}/pause/`, {});
+  }
+
+  /** Ends the experiment and sets what the flag serves from now on. This cannot be undone. */
+  async completeExperiment(environmentKey: string, experimentId: number, decision: RolloutDecision): Promise<void> {
+    await this.request('POST', `/environments/${environmentKey}/experiments/${experimentId}/complete/`, {
+      rollout_decision: decision.decision,
+      ...(decision.decision === 'variant' ? { rollout_variant: decision.optionId } : {}),
+    });
+  }
+
+  /** Status and, once completed, the decision that was applied. */
+  async getExperimentState(
+    environmentKey: string,
+    experimentId: number,
+  ): Promise<{ status: ExperimentInfo['status']; rolloutDecision: string | null; rolloutVariant: number | null }> {
+    const api = await this.request<{ status: ExperimentInfo['status']; rollout_decision: string | null; rollout_variant: number | null }>(
+      'GET',
+      `/environments/${environmentKey}/experiments/${experimentId}/`,
+    );
+    return { status: api.status, rolloutDecision: api.rollout_decision, rolloutVariant: api.rollout_variant };
+  }
+
   // The methods below create experiments. Notary's known-answer test uses them
   // to stand up a throwaway experiment whose true effect it controls.
 
@@ -304,6 +353,7 @@ export class FlagsmithAdmin {
     });
   }
 
+  /** Starts a created experiment; also resumes a paused one. */
   async startExperiment(environmentKey: string, experimentId: number): Promise<{ status: string }> {
     return this.request('POST', `/environments/${environmentKey}/experiments/${experimentId}/start/`, {});
   }
