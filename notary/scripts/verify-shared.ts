@@ -34,7 +34,12 @@ const conversions = await store.conversions({
   ...window,
 });
 
-const resolver = new EngineResolver({ ...config, featureName: experiment.featureName });
+const resolver = new EngineResolver({
+  ...config,
+  featureName: experiment.featureName,
+  experimentId: experiment.id,
+  rolloutPercentage: process.env.NOTARY_ROLLOUT ? Number(process.env.NOTARY_ROLLOUT) : undefined,
+});
 let agree = 0;
 const disagreements: { identifier: string; reported: string | null; recomputed: string }[] = [];
 for (const exposure of exposures) {

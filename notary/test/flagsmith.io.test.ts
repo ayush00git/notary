@@ -46,7 +46,7 @@ describe('toSdkTraits', () => {
 
 describe('EngineResolver', () => {
   it('refuses a client-side key, which cannot fetch the environment document', () => {
-    expect(() => new EngineResolver({ apiUrl: 'http://localhost:8000', serverKey: 'abc', featureName: 'f' })).toThrow(
+    expect(() => new EngineResolver({ apiUrl: 'http://localhost:8000', serverKey: 'abc', featureName: 'f', experimentId: 1 })).toThrow(
       /server-side/,
     );
   });

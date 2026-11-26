@@ -38,7 +38,12 @@ const conversions = await store.conversions({
   ...window,
 });
 
-const resolver = new EngineResolver({ ...config, featureName: experiment.featureName });
+const resolver = new EngineResolver({
+  ...config,
+  featureName: experiment.featureName,
+  experimentId: experiment.id,
+  rolloutPercentage: process.env.NOTARY_ROLLOUT ? Number(process.env.NOTARY_ROLLOUT) : undefined,
+});
 const assignment = await assignmentCheck({ experiment, exposures, resolver });
 await resolver.close();
 await store.close();
