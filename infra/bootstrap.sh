@@ -64,6 +64,11 @@ for name in Development Production; do
   echo "Warehouse on $name: $status"
 done
 
+# Notary recomputes assignments with local evaluation, which needs a server-side key.
+echo "Creating server-side environment key"
+server_key="$(call POST "/api/v1/environments/${env_key[Development]}/api-keys/" \
+  '{"name":"notary-local-eval"}' | jq -r '.key')"
+
 echo "Creating organisation API key"
 master_key="$(call POST "/api/v1/organisations/$org_id/master-api-keys/" \
   '{"name":"Notary CLI","is_admin":true}' | jq -r '.key')"
@@ -80,6 +85,7 @@ export FLAGSMITH_ORG_ID=$org_id
 export FLAGSMITH_PROJECT_ID=$project_id
 export FLAGSMITH_ENV_KEY_DEVELOPMENT=${env_key[Development]}
 export FLAGSMITH_ENV_KEY_PRODUCTION=${env_key[Production]}
+export FLAGSMITH_SERVER_KEY_DEVELOPMENT=$server_key
 export FLAGSMITH_EVENTS_URL=$API/api/
 EOF
 chmod 600 "$ENV_FILE"
