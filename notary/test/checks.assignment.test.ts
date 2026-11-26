@@ -48,7 +48,7 @@ describe('assignmentCheck classes', () => {
       outside: { variant: 'control', inExperiment: false },
       good_variant: { variant: 'buy_now', inExperiment: true },
     });
-    const { verdicts, excluded } = await assignmentCheck({
+    const { verdicts, excluded, reassigned } = await assignmentCheck({
       experiment,
       resolver,
       exposures: [
@@ -73,6 +73,8 @@ describe('assignmentCheck classes', () => {
       none: 'no_variant',
     });
     expect([...excluded].sort()).toEqual(['mismatch', 'none', 'outside', 'unknown']);
+    // Only a mismatch has a known assignment to move it to.
+    expect([...reassigned]).toEqual([['mismatch', 'control']]);
   });
 
   it('treats null next to a real key as two values, as Flagsmith does', async () => {

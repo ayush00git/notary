@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { certifiedCheck, certifiedResults, unitValue, verdictOf } from '../src/checks/certified.ts';
+import { certifiedAnalyses, certifiedCheck, certifiedResults, unitValue, verdictOf } from '../src/checks/certified.ts';
 import type { Aggregation, ConversionEvent, ExperimentInfo, ExposureEvent, MetricInfo, ReportedResults } from '../src/types.ts';
 
 const start = new Date('2026-11-27T00:00:00Z');
@@ -109,6 +109,31 @@ describe('certifiedResults attribution', () => {
     expect(result?.arms.buy_now).toEqual({ n: 1, sum: 0, sumSquares: 0 });
   });
 
+  it('counts a reassigned identity in its assigned arm, with its conversions', () => {
+    const [result] = certifiedResults({
+      experiment: experimentWith([metric(1, 'occurrence')]),
+      exposures: [exp('a', 'buy_now'), exp('misreported', 'buy_now')],
+      conversions: [conv('misreported', 20)],
+      exclude: new Set(),
+      reassign: new Map([['misreported', 'control']]),
+      windowEnd: end,
+    });
+    expect(result?.arms.buy_now).toEqual({ n: 1, sum: 0, sumSquares: 0 });
+    expect(result?.arms.control).toEqual({ n: 1, sum: 1, sumSquares: 1 });
+  });
+
+  it('ignores a reassignment for an identity that was excluded or never exposed', () => {
+    const [result] = certifiedResults({
+      experiment: experimentWith([metric(1, 'occurrence')]),
+      exposures: [exp('a', 'buy_now'), exp('gone', 'buy_now')],
+      conversions: [],
+      exclude: new Set(['gone']),
+      reassign: new Map([['gone', 'control'], ['stranger', 'control']]),
+      windowEnd: end,
+    });
+    expect(result?.arms).toEqual({ buy_now: { n: 1, sum: 0, sumSquares: 0 } });
+  });
+
   it('returns nothing for an experiment that never started', () => {
     const experiment = { ...experimentWith([metric(1, 'count')]), startedAt: null };
     expect(certifiedResults({ experiment, exposures: [exp('a', 'control')], conversions: [], exclude: new Set() })).toEqual([]);
@@ -166,7 +191,7 @@ describe('inference and the certified check', () => {
   it('passes when nothing changes', () => {
     const certified = run([m], [...control.exposures, ...buyNow.exposures], [...control.conversions, ...buyNow.conversions]);
     const reported: ReportedResults = { asOf: end, isFinal: false, srmPValue: null, metrics: certified };
-    expect(certifiedCheck(reported, certified, experiment).status).toBe('pass');
+    expect(certifiedCheck(reported, { asAssigned: certified, untrustedRemoved: certified }, experiment).status).toBe('pass');
   });
 
   it('fails when a winner stops winning without the untrusted identities', () => {
@@ -181,9 +206,11 @@ describe('inference and the certified check', () => {
     expect(verdictOf(certified[0]?.inference.buy_now)).toBe('inconclusive');
 
     const reported: ReportedResults = { asOf: end, isFinal: false, srmPValue: null, metrics: reportedMetrics };
-    const check = certifiedCheck(reported, certified, experiment);
+    const check = certifiedCheck(reported, { asAssigned: reportedMetrics, untrustedRemoved: certified }, experiment);
     expect(check.status).toBe('fail');
-    expect(check.summary).toMatch(/"buy_now" on purchase_occurrence: Flagsmith reports 9\d\.\d% chance to win \(winning\), but only \d+\.\d% \(inconclusive\)/);
+    expect(check.summary).toMatch(
+      /"buy_now" on purchase_occurrence: Flagsmith reports 9\d\.\d% chance to win \(winning\), but it is \d+\.\d% \(inconclusive\) when untrusted identities are left out\./,
+    );
     expect(check.evidence.verdictFlips).toBe(1);
   });
 
@@ -192,7 +219,66 @@ describe('inference and the certified check', () => {
     const conversions = [...control.conversions, ...buyNow.conversions];
     const reported: ReportedResults = { asOf: end, isFinal: false, srmPValue: null, metrics: run([m], exposures, conversions) };
     const certified = run([m], exposures, conversions, new Set(['forged']));
-    expect(certifiedCheck(reported, certified, experiment).status).toBe('warn');
+    expect(certifiedCheck(reported, { asAssigned: certified, untrustedRemoved: certified }, experiment).status).toBe('warn');
+  });
+
+  // The demo store's bug: high-intent shoppers act before flags load and are all
+  // reported as buy_now, whatever they were assigned. Truth: no real difference.
+  describe('a bug that misreports real users', () => {
+    // Ordinary shoppers, correctly reported: 8% convert in both arms.
+    const ordinaryControl = arm('control', 225, 18);
+    const ordinaryBuyNow = arm('buy_now', 225, 18);
+    // 152 keen shoppers, half of whom convert, ALL reported as buy_now.
+    const keen = Array.from({ length: 152 }, (_, i) => `keen_${i}`);
+    const keenExposures = keen.map((id) => exp(id, 'buy_now'));
+    const keenConversions = keen.filter((_, i) => i % 2 === 0).map((id) => conv(id, 20));
+    // Flagsmith assigned half of the keen shoppers to control: 76 misreported, 76 correct.
+    const reassigned = new Map(keen.filter((_, i) => i % 4 < 2).map((id) => [id, 'control'] as const));
+    const excluded = new Set(reassigned.keys());
+
+    const exposures = [...ordinaryControl.exposures, ...ordinaryBuyNow.exposures, ...keenExposures];
+    const conversions = [...ordinaryControl.conversions, ...ordinaryBuyNow.conversions, ...keenConversions];
+    const reported: ReportedResults = { asOf: end, isFinal: false, srmPValue: null, metrics: run([m], exposures, conversions) };
+    const analyses = certifiedAnalyses({ experiment, exposures, conversions, excluded, reassigned, windowEnd: end });
+
+    it('shows a false win in what Flagsmith reports', () => {
+      expect(verdictOf(reported.metrics[0]?.inference.buy_now)).toBe('winning');
+    });
+
+    it('still shows the false win when the misreported users are only removed', () => {
+      // Removal keeps the 76 keen shoppers who really were assigned buy_now.
+      expect(analyses.untrustedRemoved[0]?.arms.buy_now?.n).toBe(301);
+      expect(verdictOf(analyses.untrustedRemoved[0]?.inference.buy_now)).toBe('winning');
+    });
+
+    it('shows no winner once every user is counted where Flagsmith assigned them', () => {
+      expect(analyses.asAssigned[0]?.arms).toEqual({
+        control: { n: 301, sum: 56, sumSquares: 56 },
+        buy_now: { n: 301, sum: 56, sumSquares: 56 },
+      });
+      expect(verdictOf(analyses.asAssigned[0]?.inference.buy_now)).toBe('inconclusive');
+    });
+
+    it('fails the check and says which correction removes the win', () => {
+      const check = certifiedCheck(reported, analyses, experiment);
+      expect(check.status).toBe('fail');
+      expect(check.summary).toContain('when every identity is counted in the variant Flagsmith assigned it');
+      expect(check.summary).not.toContain('left out');
+    });
+  });
+
+  it('leaves an untrusted identity with no known assignment out of both analyses', () => {
+    const exposures = [...control.exposures, ...buyNow.exposures, exp('outsider', 'buy_now')];
+    const analyses = certifiedAnalyses({
+      experiment,
+      exposures,
+      conversions: [],
+      excluded: new Set(['outsider']),
+      reassigned: new Map(),
+      windowEnd: end,
+    });
+    expect(analyses.asAssigned[0]?.arms.buy_now?.n).toBe(299);
+    expect(analyses.untrustedRemoved[0]?.arms.buy_now?.n).toBe(299);
   });
 
   it('verdictOf uses strict thresholds', () => {

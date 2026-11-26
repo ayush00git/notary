@@ -4,11 +4,12 @@
 // Usage:  source ../infra/flagsmith.env && node scripts/verify-assignment.ts <experiment id>
 //
 // Prints a JSON summary: identity classes, Flagsmith's reported arms, the
-// certified arms with nothing excluded (these must equal the reported ones),
-// and the certified arms without the untrusted identities.
+// rebuilt arms with nothing corrected (these must equal the reported ones),
+// and the two corrected rebuilds: every identity counted where Flagsmith
+// assigned it, and untrusted identities left out.
 
 import { assignmentCheck } from '../src/checks/assignment.ts';
-import { certifiedCheck, certifiedResults } from '../src/checks/certified.ts';
+import { certifiedAnalyses, certifiedCheck, certifiedResults } from '../src/checks/certified.ts';
 import { loadConfig } from '../src/config.ts';
 import { FlagsmithAdmin } from '../src/flagsmith/admin.ts';
 import { EngineResolver } from '../src/flagsmith/engine.ts';
@@ -43,7 +44,14 @@ await resolver.close();
 await store.close();
 
 const unfiltered = certifiedResults({ experiment, exposures, conversions, exclude: new Set(), windowEnd });
-const certified = certifiedResults({ experiment, exposures, conversions, exclude: assignment.excluded, windowEnd });
+const analyses = certifiedAnalyses({
+  experiment,
+  exposures,
+  conversions,
+  excluded: assignment.excluded,
+  reassigned: assignment.reassigned,
+  windowEnd,
+});
 
 console.log(
   JSON.stringify(
@@ -52,8 +60,9 @@ console.log(
       assignment: assignment.result,
       reportedArms: reported?.metrics.map((m) => ({ metricId: m.metricId, arms: m.arms })) ?? null,
       unfilteredArms: unfiltered.map((m) => ({ metricId: m.metricId, arms: m.arms })),
-      certifiedArms: certified.map((m) => ({ metricId: m.metricId, arms: m.arms, inference: m.inference })),
-      certifiedCheck: reported ? certifiedCheck(reported, certified, experiment) : null,
+      asAssigned: analyses.asAssigned.map((m) => ({ metricId: m.metricId, arms: m.arms, inference: m.inference })),
+      untrustedRemoved: analyses.untrustedRemoved.map((m) => ({ metricId: m.metricId, arms: m.arms, inference: m.inference })),
+      certifiedCheck: reported ? certifiedCheck(reported, analyses, experiment) : null,
     },
     null,
     2,

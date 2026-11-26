@@ -1,10 +1,19 @@
-// Certified results: Flagsmith's experiment results rebuilt from raw events,
-// minus the identities Notary does not trust, plus a check that compares them
-// with what Flagsmith reported.
+// Certified results: Flagsmith's experiment results rebuilt from raw events
+// with the identities Notary does not trust corrected, plus a check that
+// compares them with what Flagsmith reported.
 //
 // The rebuild follows Flagsmith's results query rule for rule (release
-// 2.295.2, api/experimentation/results_query.py and services.py), so with an
-// empty exclude set it reproduces Flagsmith's own arms exactly.
+// 2.295.2, api/experimentation/results_query.py and services.py), so with
+// nothing excluded or reassigned it reproduces Flagsmith's own arms exactly.
+//
+// An identity whose reported variant disagrees with its assignment can be
+// corrected in two ways, and a result is only certified if it survives both:
+//   as assigned       - count it in the arm Flagsmith assigned it. Right when a
+//                       bug misreported a real user.
+//   untrusted removed - leave it out. Right when the identity is fabricated.
+// Removal alone is not enough for a bug: it throws away the misreported users
+// but keeps their correctly reported twins, which is a selection in itself. On
+// the demo store a false win survived removal and vanished when regrouped.
 
 import { inferTreatment, armStatsFromValues, WIN_THRESHOLD } from '../stats/flagsmith.ts';
 import type {
@@ -26,6 +35,8 @@ export interface CertifiedResultsInput {
   exposures: ExposureEvent[];
   conversions: ConversionEvent[];
   exclude: Set<string>;
+  /** Identities to count in this arm instead of the one they reported. */
+  reassign?: Map<string, VariantKey>;
   /**
    * End of the results window. Flagsmith uses ended_at, or the refresh time
    * while running (tasks.py, compute_experiment_results), so pass the reported
@@ -153,10 +164,40 @@ export function certifiedResults(input: CertifiedResultsInput): MetricResult[] {
   const end = (input.windowEnd ?? experiment.endedAt ?? new Date()).getTime();
   const identities = exposedIdentities(input.exposures, start, end);
   for (const id of exclude) identities.delete(id);
+  for (const [id, variant] of input.reassign ?? []) {
+    const identity = identities.get(id);
+    if (identity) identity.variant = variant;
+  }
   return experiment.metrics.map((metric) => {
     const arms = metricArms(metric, identities, conversions, start, end);
     return { metricId: metric.metricId, arms, inference: metricInference(metric, arms) };
   });
+}
+
+/** The two corrected rebuilds of an experiment's results; see the note at the top of this file. */
+export interface CertifiedAnalyses {
+  asAssigned: MetricResult[];
+  untrustedRemoved: MetricResult[];
+}
+
+/**
+ * Builds both corrected rebuilds from the assignment check's output.
+ * `excluded` is every untrusted identity; `reassigned` maps the mismatched
+ * ones to the variant Flagsmith assigned them. An untrusted identity with no
+ * known assignment (for example one outside the rollout) is left out of both.
+ */
+export function certifiedAnalyses(
+  input: Omit<CertifiedResultsInput, 'exclude' | 'reassign'> & {
+    excluded: Set<string>;
+    reassigned: Map<string, VariantKey>;
+  },
+): CertifiedAnalyses {
+  const { excluded, reassigned, ...base } = input;
+  const withoutAssignment = new Set([...excluded].filter((id) => !reassigned.has(id)));
+  return {
+    asAssigned: certifiedResults({ ...base, exclude: withoutAssignment, reassign: reassigned }),
+    untrustedRemoved: certifiedResults({ ...base, exclude: excluded }),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -173,18 +214,28 @@ export function verdictOf(inference: Inference | null | undefined): Verdict {
   return 'inconclusive';
 }
 
+interface ArmSide {
+  n: number;
+  lift: number | null;
+  chanceToWin: number | null;
+  verdict: Verdict;
+}
+
 interface ArmComparison {
   metricId: number;
   metric: string;
   variant: VariantKey;
-  reported: { n: number; lift: number | null; chanceToWin: number | null; verdict: Verdict };
-  certified: { n: number; lift: number | null; chanceToWin: number | null; verdict: Verdict };
+  reported: ArmSide;
+  asAssigned: ArmSide;
+  untrustedRemoved: ArmSide;
+  /** True when either corrected analysis gives a different verdict than Flagsmith reported. */
   verdictChanged: boolean;
 }
 
-function side(arm: ArmStats | undefined, inference: Inference | null | undefined) {
+function side(result: MetricResult | undefined, variant: VariantKey): ArmSide {
+  const inference = result?.inference[variant];
   return {
-    n: arm?.n ?? 0,
+    n: result?.arms[variant]?.n ?? 0,
     lift: inference?.lift ?? null,
     chanceToWin: inference?.chanceToWin ?? null,
     verdict: verdictOf(inference),
@@ -201,12 +252,28 @@ function sameArms(a: Record<VariantKey, ArmStats>, b: Record<VariantKey, ArmStat
   return true;
 }
 
-function compareMetric(metric: MetricInfo, reported: MetricResult | undefined, certified: MetricResult): ArmComparison[] {
-  const variants = new Set([...Object.keys(reported?.inference ?? {}), ...Object.keys(certified.inference)]);
+function compareMetric(
+  metric: MetricInfo,
+  reported: MetricResult | undefined,
+  asAssigned: MetricResult | undefined,
+  untrustedRemoved: MetricResult | undefined,
+): ArmComparison[] {
+  const variants = new Set(
+    [reported, asAssigned, untrustedRemoved].flatMap((result) => Object.keys(result?.inference ?? {})),
+  );
   return [...variants].map((variant) => {
-    const r = side(reported?.arms[variant], reported?.inference[variant]);
-    const c = side(certified.arms[variant], certified.inference[variant]);
-    return { metricId: metric.metricId, metric: metric.name, variant, reported: r, certified: c, verdictChanged: r.verdict !== c.verdict };
+    const r = side(reported, variant);
+    const a = side(asAssigned, variant);
+    const u = side(untrustedRemoved, variant);
+    return {
+      metricId: metric.metricId,
+      metric: metric.name,
+      variant,
+      reported: r,
+      asAssigned: a,
+      untrustedRemoved: u,
+      verdictChanged: r.verdict !== a.verdict || r.verdict !== u.verdict,
+    };
   });
 }
 
@@ -215,21 +282,40 @@ function chance(value: number | null): string {
 }
 
 function flipSentence(c: ArmComparison): string {
+  const corrections: string[] = [];
+  if (c.asAssigned.verdict !== c.reported.verdict) {
+    corrections.push(
+      `${chance(c.asAssigned.chanceToWin)} (${c.asAssigned.verdict}) when every identity is counted in the variant Flagsmith assigned it`,
+    );
+  }
+  if (c.untrustedRemoved.verdict !== c.reported.verdict) {
+    corrections.push(
+      `${chance(c.untrustedRemoved.chanceToWin)} (${c.untrustedRemoved.verdict}) when untrusted identities are left out`,
+    );
+  }
   return (
     `"${c.variant}" on ${c.metric}: Flagsmith reports ${chance(c.reported.chanceToWin)} chance to win (${c.reported.verdict}), ` +
-    `but only ${chance(c.certified.chanceToWin)} (${c.certified.verdict}) once untrusted identities are removed.`
+    `but it is ${corrections.join(', and ')}.`
   );
 }
 
-export function certifiedCheck(reported: ReportedResults, certified: MetricResult[], experiment: ExperimentInfo): CheckResult {
+export function certifiedCheck(
+  reported: ReportedResults,
+  analyses: CertifiedAnalyses,
+  experiment: ExperimentInfo,
+): CheckResult {
   const comparisons: ArmComparison[] = [];
   let numbersDiffer = false;
   for (const metric of experiment.metrics) {
-    const mine = certified.find((m) => m.metricId === metric.metricId);
-    if (!mine) continue;
-    const theirs = reported.metrics.find((m) => m.metricId === metric.metricId);
-    comparisons.push(...compareMetric(metric, theirs, mine));
-    if (!theirs || !sameArms(theirs.arms, mine.arms)) numbersDiffer = true;
+    const find = (results: MetricResult[]) => results.find((m) => m.metricId === metric.metricId);
+    const theirs = find(reported.metrics);
+    const asAssigned = find(analyses.asAssigned);
+    const untrustedRemoved = find(analyses.untrustedRemoved);
+    if (!asAssigned && !untrustedRemoved) continue;
+    comparisons.push(...compareMetric(metric, theirs, asAssigned, untrustedRemoved));
+    for (const mine of [asAssigned, untrustedRemoved]) {
+      if (!theirs || !mine || !sameArms(theirs.arms, mine.arms)) numbersDiffer = true;
+    }
   }
   const flips = comparisons.filter((c) => c.verdictChanged);
   const status = flips.length > 0 ? 'fail' : numbersDiffer ? 'warn' : 'pass';
@@ -237,11 +323,11 @@ export function certifiedCheck(reported: ReportedResults, certified: MetricResul
     flips.length > 0
       ? flips.map(flipSentence).join(' ')
       : numbersDiffer
-        ? 'Removing untrusted identities changes the numbers but not any verdict.'
+        ? 'Correcting the untrusted identities changes the numbers but not any verdict.'
         : 'Certified results are identical to what Flagsmith reports.';
   return {
     id: 'certified',
-    title: 'Result holds without untrusted identities',
+    title: 'Result holds once untrusted identities are corrected',
     status,
     summary,
     evidence: { comparisons, verdictFlips: flips.length },

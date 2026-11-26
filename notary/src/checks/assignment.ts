@@ -47,8 +47,13 @@ export interface AssignmentCheckInput {
 export interface AssignmentCheckOutput {
   result: CheckResult;
   verdicts: Map<string, IdentityVerdict>;
-  /** Untrusted identities, to leave out of the certified results. */
+  /** Every untrusted identity. */
   excluded: Set<string>;
+  /**
+   * Mismatched identities and the variant Flagsmith assigned them, for counting
+   * them where they belong instead of where they reported.
+   */
+  reassigned: Map<string, VariantKey>;
 }
 
 const DEFAULT_CONCURRENCY = 8;
@@ -186,7 +191,7 @@ function buildResult(verdicts: IdentityVerdict[], failShare: number): CheckResul
       ? `All ${verdicts.length} exposed identities saw the variant Flagsmith assigns them` +
         (counts.multi_value > 0 ? ` (${counts.multi_value} reported several variants and are already quarantined by Flagsmith).` : '.')
       : `${untrusted.length} of ${verdicts.length} exposed identities (${percent(share)}) report a variant ` +
-        `Flagsmith's bucketing did not give them, and are left out of the certified results.` +
+        `Flagsmith's bucketing did not give them.` +
         skewSentence(flow, counts.mismatch);
   return {
     id: 'assignment',
@@ -219,5 +224,9 @@ export async function assignmentCheck(input: AssignmentCheckInput): Promise<Assi
   );
   const verdicts = new Map(verdictList.map((v) => [v.identifier, v]));
   const excluded = new Set(verdictList.filter((v) => UNTRUSTED.has(v.class)).map((v) => v.identifier));
-  return { result: buildResult(verdictList, failShare), verdicts, excluded };
+  const reassigned = new Map<string, VariantKey>();
+  for (const verdict of verdictList) {
+    if (verdict.class === 'mismatch' && verdict.recomputed) reassigned.set(verdict.identifier, verdict.recomputed.variant);
+  }
+  return { result: buildResult(verdictList, failShare), verdicts, excluded, reassigned };
 }
