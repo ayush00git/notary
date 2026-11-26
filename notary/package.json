@@ -1,0 +1,25 @@
+{
+  "name": "notary",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks whether a Flagsmith experiment's win can be trusted before anyone ships it.",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "notary": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
