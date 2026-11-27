@@ -42,6 +42,38 @@ export function maxRolloutSince(history: RolloutChange[], since: Date | null, cu
   return inEffectAtStart === null ? max : Math.max(max, inEffectAtStart);
 }
 
+/**
+ * Flag changes take a moment to reach applications: a server-side SDK refreshes
+ * its copy of the environment every 60 seconds by default. An exposure shortly
+ * after a rollout change may still reflect the rollout before it.
+ */
+export const ROLLOUT_GRACE_MS = 60_000;
+
+/**
+ * The rollout an identity exposed at `at` can legitimately have been enrolled
+ * under: the highest value in effect at any moment in the grace period that
+ * ends at `at`. Falls back to `current` when the history does not reach back
+ * that far.
+ */
+export function rolloutAt(
+  history: RolloutChange[],
+  at: Date,
+  current: number,
+  graceMs: number = ROLLOUT_GRACE_MS,
+): number {
+  const sorted = [...history].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const windowStart = at.getTime() - graceMs;
+  let inEffectAtWindowStart: number | null = null;
+  let highest: number | null = null;
+  for (const change of sorted) {
+    const time = change.at.getTime();
+    if (time <= windowStart) inEffectAtWindowStart = change.percentage;
+    else if (time <= at.getTime()) highest = Math.max(highest ?? 0, change.percentage);
+  }
+  if (inEffectAtWindowStart !== null) highest = Math.max(highest ?? 0, inEffectAtWindowStart);
+  return highest ?? current;
+}
+
 export class PgRolloutHistory {
   private readonly pool: pg.Pool;
 

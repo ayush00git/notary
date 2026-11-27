@@ -47,8 +47,8 @@ function setPercentageSplit(rules: SegmentRule[] | undefined, percentage: number
 /**
  * Returns a copy of an environment document in which one experiment's rollout
  * covers `percentage` of identities. Enrolment is `hash(identity) <= rollout`,
- * so evaluating at the highest rollout the experiment ever had tells us who
- * was enrolled at any point, even if the rollout was lowered since.
+ * so evaluating at an earlier rollout tells us who was enrolled at that time,
+ * even if the rollout has been changed since.
  */
 export function withRolloutPercentage<T>(document: T, experimentId: number, percentage: number): T {
   const copy = structuredClone(document) as { project?: { segments?: { name?: string; rules?: SegmentRule[] }[] } };
@@ -76,7 +76,7 @@ export interface EngineResolverOptions {
   experimentId: number;
   /**
    * Evaluate as if the rollout were this percentage instead of its current
-   * value. Pass the highest rollout the experiment has had.
+   * value, to judge identities exposed before the rollout was changed.
    */
   rolloutPercentage?: number;
 }

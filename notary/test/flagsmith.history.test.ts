@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rolloutSegmentName, withRolloutPercentage } from '../src/flagsmith/engine.ts';
-import { maxRolloutSince, parseRolloutLog } from '../src/flagsmith/history.ts';
+import { maxRolloutSince, parseRolloutLog, rolloutAt, ROLLOUT_GRACE_MS } from '../src/flagsmith/history.ts';
 
 describe('parseRolloutLog', () => {
   it('reads the percentage from a real audit log line', () => {
@@ -57,6 +57,42 @@ describe('maxRolloutSince', () => {
       { at: at(-1), percentage: 100 },
     ];
     expect(maxRolloutSince(history, start, 50)).toBe(100);
+  });
+});
+
+describe('rolloutAt', () => {
+  const start = new Date('2026-11-27T00:00:00Z');
+  const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+  // 100% from the start, lowered to 10% an hour in, raised to 40% at two hours.
+  const history = [
+    { at: at(0), percentage: 100 },
+    { at: at(60), percentage: 10 },
+    { at: at(120), percentage: 40 },
+  ];
+
+  it('gives the rollout in effect at that moment', () => {
+    expect(rolloutAt(history, at(30), 40)).toBe(100);
+    expect(rolloutAt(history, at(90), 40)).toBe(10);
+    expect(rolloutAt(history, at(150), 40)).toBe(40);
+  });
+
+  it('still accepts the earlier, higher rollout just after it was lowered', () => {
+    expect(ROLLOUT_GRACE_MS).toBe(60_000);
+    expect(rolloutAt(history, new Date(at(60).getTime() + 30_000), 40)).toBe(100);
+    expect(rolloutAt(history, new Date(at(60).getTime() + 61_000), 40)).toBe(10);
+  });
+
+  it('uses the new, higher rollout as soon as it was raised', () => {
+    expect(rolloutAt(history, new Date(at(120).getTime() + 1_000), 40)).toBe(40);
+  });
+
+  it('falls back to the current rollout when the history does not reach back that far', () => {
+    expect(rolloutAt(history, at(-30), 40)).toBe(40);
+    expect(rolloutAt([], at(30), 25)).toBe(25);
+  });
+
+  it('does not depend on the order of the history', () => {
+    expect(rolloutAt([...history].reverse(), at(90), 40)).toBe(10);
   });
 });
 

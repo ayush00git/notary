@@ -206,7 +206,7 @@ describe('runAudit', () => {
     expect(status.srm).toBe('fail');
   });
 
-  it('recomputes assignments at the highest rollout the experiment has had', async () => {
+  it('judges identities exposed before a rollout was lowered against the earlier rollout', async () => {
     const { deps, resolvedAt } = world(
       shoppers({ control: { users: 500, conversions: 50 }, buy_now: { users: 500, conversions: 100 } }),
       { experiment: { ...experiment, rolloutPercentage: 20 } },
@@ -218,7 +218,21 @@ describe('runAudit', () => {
     const report = await runAudit(deps, options);
     expect(resolvedAt).toEqual([100]);
     expect(report.experiment.maxRolloutPercentage).toBe(100);
-    expect(report.notes.join(' ')).toContain('recomputed at 100%');
+    expect(report.notes.join(' ')).toContain('rollout in effect when it was first exposed');
+  });
+
+  it('judges identities exposed after a rollout was lowered against the lower rollout', async () => {
+    // Every shopper is exposed at minute 10; the rollout dropped to 20% at minute 2.
+    const { deps, resolvedAt } = world(
+      shoppers({ control: { users: 500, conversions: 50 }, buy_now: { users: 500, conversions: 100 } }),
+      { experiment: { ...experiment, rolloutPercentage: 20 } },
+    );
+    deps.rolloutChanges = async () => [
+      { at: at(-5), percentage: 100 },
+      { at: at(2), percentage: 20 },
+    ];
+    await runAudit(deps, options);
+    expect(resolvedAt).toEqual([20]);
   });
 
   it('says so when a refresh is refused and uses the existing results', async () => {

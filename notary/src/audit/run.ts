@@ -7,7 +7,7 @@ import { guardrailCheck } from '../checks/guardrails.ts';
 import { multiplicityCheck } from '../checks/multiplicity.ts';
 import { srmCheck } from '../checks/srm.ts';
 import type { FlagsmithAdmin } from '../flagsmith/admin.ts';
-import { maxRolloutSince } from '../flagsmith/history.ts';
+import { maxRolloutSince, rolloutAt } from '../flagsmith/history.ts';
 import type { RolloutChange } from '../flagsmith/history.ts';
 import { mean } from '../stats/flagsmith.ts';
 import { CONTROL } from '../types.ts';
@@ -36,7 +36,7 @@ export interface AuditReport {
     environmentKey: string;
     startedAt: string | null;
     rolloutPercentage: number;
-    /** The highest rollout since the experiment started; assignments are recomputed at this value. */
+    /** The highest rollout since the experiment started. */
     maxRolloutPercentage: number;
     split: Record<VariantKey, number>;
     optionIds: Record<VariantKey, number>;
@@ -142,6 +142,42 @@ function falseWinFor(
   });
 }
 
+/**
+ * A resolver that judges each identity against the rollout in effect when it
+ * was first exposed. Someone enrolled at 100% stays a legitimate participant
+ * after the rollout drops to 10%, and someone exposed after the drop is judged
+ * against 10%. One underlying resolver is built per distinct percentage.
+ */
+function resolverByExposureTime(
+  experiment: ExperimentInfo,
+  exposures: ExposureEvent[],
+  history: RolloutChange[],
+  resolverFor: AuditDeps['resolverFor'],
+): VariantResolver & { close(): Promise<void> } {
+  const firstExposure = new Map<string, number>();
+  for (const exposure of exposures) {
+    const time = exposure.timestamp.getTime();
+    const earliest = firstExposure.get(exposure.identifier);
+    if (earliest === undefined || time < earliest) firstExposure.set(exposure.identifier, time);
+  }
+  const resolvers = new Map<number, ReturnType<AuditDeps['resolverFor']>>();
+  return {
+    resolve(identifier, traits) {
+      const exposedAt = firstExposure.get(identifier);
+      const percentage =
+        exposedAt === undefined
+          ? experiment.rolloutPercentage
+          : rolloutAt(history, new Date(exposedAt), experiment.rolloutPercentage);
+      let resolver = resolvers.get(percentage);
+      if (!resolver) resolvers.set(percentage, (resolver = resolverFor(experiment, percentage)));
+      return resolver.resolve(identifier, traits);
+    },
+    async close() {
+      await Promise.all([...resolvers.values()].map((resolver) => resolver.close()));
+    },
+  };
+}
+
 export async function runAudit(deps: AuditDeps, options: AuditOptions): Promise<AuditReport> {
   const { admin, store } = deps;
   const { environmentKey, experimentId } = options;
@@ -150,14 +186,11 @@ export async function runAudit(deps: AuditDeps, options: AuditOptions): Promise<
 
   const experiment = await admin.getExperiment(environmentKey, experimentId);
   const reported = await freshResults(admin, options, notes);
-  const maxRollout = maxRolloutSince(
-    await deps.rolloutChanges(experimentId),
-    experiment.startedAt,
-    experiment.rolloutPercentage,
-  );
+  const rolloutHistory = await deps.rolloutChanges(experimentId);
+  const maxRollout = maxRolloutSince(rolloutHistory, experiment.startedAt, experiment.rolloutPercentage);
   if (maxRollout > experiment.rolloutPercentage) {
     notes.push(
-      `The rollout was ${maxRollout}% earlier and is ${experiment.rolloutPercentage}% now; assignments are recomputed at ${maxRollout}% so identities enrolled earlier are still recognised.`,
+      `The rollout was ${maxRollout}% earlier and is ${experiment.rolloutPercentage}% now; each identity's assignment is recomputed at the rollout in effect when it was first exposed.`,
     );
   }
 
@@ -206,7 +239,7 @@ export async function runAudit(deps: AuditDeps, options: AuditOptions): Promise<
     store.conversions({ environmentKey, events: experiment.metrics.map((metric) => metric.event), ...window }),
   ]);
 
-  const resolver = deps.resolverFor(experiment, maxRollout);
+  const resolver = resolverByExposureTime(experiment, exposures, rolloutHistory, deps.resolverFor);
   let assignment;
   try {
     assignment = await assignmentCheck({ experiment, exposures, resolver });
