@@ -178,6 +178,14 @@ is meant to stay in the demo so the agent can find it later.
 One caveat: after the fix the result is usually inconclusive, but in about 1 run in 11
 Flagsmith calls "Buy now" a loser by chance at this sample size.
 
+## The whole story in one script
+
+`./demo.sh all` at the repository root runs the complete demo in stages: the false win,
+the audit and containment, the agent's diagnosis and fix, a re-run on the fixed store, and
+a second experiment with a button that really is better, which ends "CERTIFIABLE". It
+takes about 12 minutes and needs `ANTHROPIC_API_KEY` in `.env` for the diagnosis. Run
+`./demo.sh` with no argument to see the stages, and `./demo.sh reset` afterwards.
+
 ## Things to know
 
 - Flagsmith allows one results refresh per experiment every 5 minutes. If step 3 prints
