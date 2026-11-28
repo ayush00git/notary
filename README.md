@@ -118,6 +118,10 @@ Written in TypeScript, run directly on Node 24. `cd notary && npm test` runs the
 
 Known rough edges are tracked honestly as the project grows.
 
+## License
+
+[Apache License 2.0](LICENSE).
+
 ---
 
 Built with Flagsmith, the Flagsmith Node SDK, the Anthropic API, and the Model Context Protocol.
