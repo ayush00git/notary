@@ -9,7 +9,11 @@
 // An identity whose reported variant disagrees with its assignment can be
 // corrected in two ways, and a result is only certified if it survives both:
 //   as assigned       - count it in the arm Flagsmith assigned it. Right when a
-//                       bug misreported a real user.
+//                       bug misreported a real user. Identities that reported
+//                       several variants, which Flagsmith drops, are also counted
+//                       here in their assigned arm: dropping them can be a
+//                       selection of its own (a bug that misreports users until
+//                       their real variant loads quarantines the ones who return).
 //   untrusted removed - leave it out. Right when the identity is fabricated.
 // Removal alone is not enough for a bug: it throws away the misreported users
 // but keeps their correctly reported twins, which is a selection in itself. On
@@ -66,6 +70,8 @@ export function exposedIdentities(
   exposures: ExposureEvent[],
   start: number,
   end: number,
+  /** When given, receives each quarantined identity's first exposure time. */
+  quarantined?: Map<string, number>,
 ): Map<string, ExposedIdentity> {
   const values = new Map<string, Set<VariantKey>>();
   const first = new Map<string, number>();
@@ -80,7 +86,10 @@ export function exposedIdentities(
   }
   const identities = new Map<string, ExposedIdentity>();
   for (const [id, seen] of values) {
-    if (seen.size > 1) continue;
+    if (seen.size > 1) {
+      quarantined?.set(id, first.get(id) as number);
+      continue;
+    }
     identities.set(id, { variant: [...seen][0] as VariantKey, firstExposure: first.get(id) as number });
   }
   return identities;
@@ -162,11 +171,16 @@ export function certifiedResults(input: CertifiedResultsInput): MetricResult[] {
   if (!experiment.startedAt) return [];
   const start = experiment.startedAt.getTime();
   const end = (input.windowEnd ?? experiment.endedAt ?? new Date()).getTime();
-  const identities = exposedIdentities(input.exposures, start, end);
+  const quarantined = new Map<string, number>();
+  const identities = exposedIdentities(input.exposures, start, end, quarantined);
   for (const id of exclude) identities.delete(id);
   for (const [id, variant] of input.reassign ?? []) {
     const identity = identities.get(id);
     if (identity) identity.variant = variant;
+    // A quarantined identity Flagsmith dropped is brought back, in its assigned arm.
+    else if (quarantined.has(id) && !exclude.has(id)) {
+      identities.set(id, { variant, firstExposure: quarantined.get(id) as number });
+    }
   }
   return experiment.metrics.map((metric) => {
     const arms = metricArms(metric, identities, conversions, start, end);

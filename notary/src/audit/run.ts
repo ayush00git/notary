@@ -6,6 +6,8 @@ import { falseWinCheck } from '../checks/falsewin.ts';
 import { guardrailCheck } from '../checks/guardrails.ts';
 import { multiplicityCheck } from '../checks/multiplicity.ts';
 import { srmCheck } from '../checks/srm.ts';
+import { quarantineCheck } from '../checks/quarantine.ts';
+import { fragilityCheck } from '../checks/fragility.ts';
 import type { FlagsmithAdmin } from '../flagsmith/admin.ts';
 import { maxRolloutSince, rolloutAt } from '../flagsmith/history.ts';
 import type { RolloutChange } from '../flagsmith/history.ts';
@@ -257,17 +259,19 @@ export async function runAudit(deps: AuditDeps, options: AuditOptions): Promise<
 
   const primaryResult = reported.metrics.find((metric) => metric.metricId === primary.metricId);
   const treatments = Object.keys(experiment.split).filter((variant) => variant !== CONTROL);
+  const winners = treatments.filter((variant) => verdictOf(primaryResult?.inference[variant]) === 'winning');
   const checks: CheckResult[] = [
     assignment.result,
     certifiedCheck(reported, analyses, experiment),
     srmCheck(exposureCounts(exposures, window.from, window.to), experiment.split, reported.srmPValue),
+    quarantineCheck({ primary, exposures, conversions, verdicts: assignment.verdicts, window }),
     primaryResult
       ? multiplicityCheck(primaryResult, primary)
       : { id: 'multiplicity', title: 'Multiple arms', status: 'skipped', summary: 'Flagsmith has no result for the primary metric.', evidence: {} },
     guardrailCheck(experiment, reported),
     falseWinFor(primary, primaryResult, treatments, options.looks),
+    fragilityCheck(primary, primaryResult, winners),
   ];
 
-  const winners = treatments.filter((variant) => verdictOf(primaryResult?.inference[variant]) === 'winning');
   return { ...base, checks, verdict: decideVerdict(winners, checks), notes };
 }

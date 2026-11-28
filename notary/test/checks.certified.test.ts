@@ -290,3 +290,38 @@ describe('inference and the certified check', () => {
     expect(verdictOf(null)).toBe('collecting data');
   });
 });
+
+describe('certifiedResults and quarantined identities', () => {
+  const exposures = [exp('q1', 'buy_now', 10), exp('q1', 'control', 20), exp('a', 'buy_now'), exp('b', 'control')];
+  const conversions = [conv('q1', 30), conv('a', 30)];
+
+  it('leaves a quarantined identity out unless it is reassigned, as Flagsmith does', () => {
+    const [result] = run([metric(1, 'occurrence')], exposures, conversions);
+    expect(result?.arms.control).toEqual({ n: 1, sum: 0, sumSquares: 0 });
+  });
+
+  it('brings a reassigned quarantined identity back in its assigned arm, from its first exposure', () => {
+    const [result] = certifiedResults({
+      experiment: experimentWith([metric(1, 'occurrence')]),
+      exposures,
+      conversions,
+      exclude: new Set(),
+      reassign: new Map([['q1', 'control']]),
+      windowEnd: end,
+    });
+    expect(result?.arms.control).toEqual({ n: 2, sum: 1, sumSquares: 1 });
+    expect(result?.arms.buy_now).toEqual({ n: 1, sum: 1, sumSquares: 1 });
+  });
+
+  it('does not bring back a quarantined identity that is also excluded', () => {
+    const [result] = certifiedResults({
+      experiment: experimentWith([metric(1, 'occurrence')]),
+      exposures,
+      conversions,
+      exclude: new Set(['q1']),
+      reassign: new Map([['q1', 'control']]),
+      windowEnd: end,
+    });
+    expect(result?.arms.control).toEqual({ n: 1, sum: 0, sumSquares: 0 });
+  });
+});

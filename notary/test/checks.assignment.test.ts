@@ -73,8 +73,9 @@ describe('assignmentCheck classes', () => {
       none: 'no_variant',
     });
     expect([...excluded].sort()).toEqual(['mismatch', 'none', 'outside', 'unknown']);
-    // Only a mismatch has a known assignment to move it to.
-    expect([...reassigned]).toEqual([['mismatch', 'control']]);
+    // A mismatch moves to its assignment; so does an enrolled identity that reported
+    // several variants, which Flagsmith drops (the fake resolver assigns it control).
+    expect([...reassigned].sort()).toEqual([['mismatch', 'control'], ['multi', 'control']]);
   });
 
   it('treats null next to a real key as two values, as Flagsmith does', async () => {
@@ -86,14 +87,14 @@ describe('assignmentCheck classes', () => {
     expect(verdicts.get('a')?.class).toBe('multi_value');
   });
 
-  it('only resolves identities whose report is a single known variant', async () => {
+  it('resolves identities whose report is a single known variant, or several', async () => {
     const resolver = fakeResolver();
     await assignmentCheck({
       experiment,
       resolver,
       exposures: [exposure('a', 'control'), exposure('b', null), exposure('c', 'nope'), exposure('d', 'control'), exposure('d', 'buy_now')],
     });
-    expect(resolver.calls.map((c) => c.id)).toEqual(['a']);
+    expect(resolver.calls.map((c) => c.id).sort()).toEqual(['a', 'd']);
   });
 
   it('resolves with the traits stored on the first exposure', async () => {
@@ -114,7 +115,7 @@ describe('assignmentCheck status', () => {
     expect(result.id).toBe('assignment');
   });
 
-  it('passes when the only problem is identities Flagsmith already quarantines', async () => {
+  it('passes when the only problem is identities Flagsmith quarantines', async () => {
     const { result, excluded } = await assignmentCheck({
       experiment,
       resolver: fakeResolver(),
@@ -122,7 +123,7 @@ describe('assignmentCheck status', () => {
     });
     expect(result.status).toBe('pass');
     expect(excluded.size).toBe(0);
-    expect(result.summary).toContain('already quarantined');
+    expect(result.summary).toContain('Flagsmith leaves them out');
   });
 
   it('warns just below the fail share and fails exactly at it', async () => {
@@ -192,5 +193,17 @@ describe('helpers', () => {
 
   it('mismatchFlow ignores non-mismatches', () => {
     expect(mismatchFlow([{ identifier: 'a', class: 'ok', reported: ['control'] }])).toEqual({});
+  });
+});
+
+describe('assignmentCheck and quarantined identities', () => {
+  it('does not reassign a quarantined identity that is outside the experiment', async () => {
+    const { reassigned, verdicts } = await assignmentCheck({
+      experiment,
+      resolver: fakeResolver({ multi: { variant: 'control', inExperiment: false } }),
+      exposures: [exposure('multi', 'control'), exposure('multi', 'buy_now', 1)],
+    });
+    expect(verdicts.get('multi')?.class).toBe('multi_value');
+    expect(reassigned.size).toBe(0);
   });
 });
