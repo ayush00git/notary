@@ -19,14 +19,11 @@ import { applyEdits } from './agent/edits.ts';
 import { contain } from './agent/guard.ts';
 import { buildPatch } from './agent/patch.ts';
 import { Repo } from './agent/repo.ts';
+import { auditExperiment } from './audit/live.ts';
 import { renderReport } from './audit/render.ts';
-import { runAudit } from './audit/run.ts';
 import type { AuditReport } from './audit/run.ts';
 import { loadConfig } from './config.ts';
 import { FlagsmithAdmin } from './flagsmith/admin.ts';
-import { EngineResolver } from './flagsmith/engine.ts';
-import { PgEventStore } from './flagsmith/events.ts';
-import { PgRolloutHistory } from './flagsmith/history.ts';
 import { approve, parseCertificate, parseReport } from './gate/certificate.ts';
 import { ship } from './gate/ship.ts';
 
@@ -44,37 +41,6 @@ function writeJson(path: string, value: unknown): void {
 }
 
 const EXIT_CODE = { certifiable: 0, blocked: 1, no_winner: 2 } as const;
-
-/** Runs one audit against the configured Flagsmith and closes its connections afterwards. */
-async function auditExperiment(
-  admin: FlagsmithAdmin,
-  options: { experimentId: number; looks: number; refresh: boolean },
-): Promise<AuditReport> {
-  const config = loadConfig();
-  const store = new PgEventStore(config.databaseUrl);
-  const history = new PgRolloutHistory(config.databaseUrl);
-  try {
-    return await runAudit(
-      {
-        admin,
-        store,
-        rolloutChanges: (id) => history.changes(id),
-        resolverFor: (experiment, rolloutPercentage) =>
-          new EngineResolver({
-            apiUrl: config.apiUrl,
-            serverKey: config.serverKey,
-            featureName: experiment.featureName,
-            experimentId: experiment.id,
-            rolloutPercentage,
-          }),
-      },
-      { environmentKey: config.environmentKey, ...options },
-    );
-  } finally {
-    await store.close();
-    await history.close();
-  }
-}
 
 const AUDIT_OPTIONS = {
   looks: { type: 'string', default: '1' },
