@@ -103,6 +103,26 @@ export function buildEvidenceMessage(report: AuditReport): string {
   ].join('\n');
 }
 
+/** A proposal that was tried and did not hold up, with what went wrong. */
+export interface FailedAttempt {
+  diagnosis: Diagnosis;
+  failure: string;
+}
+
+/** Tells the model what was already tried, so a second attempt does not repeat it. */
+export function buildRetryMessage(earlier: FailedAttempt[]): string {
+  if (earlier.length === 0) return '';
+  return [
+    'An earlier proposal was tried and did not hold up. The repository is unchanged: that proposal was never applied.',
+    ...earlier.map(
+      ({ diagnosis, failure }, index) =>
+        `\nEarlier proposal ${index + 1} ("${diagnosis.title}"):\n${JSON.stringify(diagnosis.edits, null, 2)}\nWhat happened when it was tried:\n${failure}`,
+    ),
+    '',
+    'Work out what that proposal got wrong, then submit a corrected diagnosis.',
+  ].join('\n');
+}
+
 /** Tool results for a path the model may not read are errors it can recover from, not crashes. */
 function guarded(action: () => string): string {
   try {
@@ -117,6 +137,7 @@ export async function diagnose(
   report: AuditReport,
   repo: Repo,
   client: Anthropic = new Anthropic(),
+  earlier: FailedAttempt[] = [],
 ): Promise<DiagnosisRun> {
   const filesRead: string[] = [];
   const searches: string[] = [];
@@ -190,7 +211,9 @@ export async function diagnose(
     output_config: { effort: 'medium' },
     system: SYSTEM_PROMPT,
     tools,
-    messages: [{ role: 'user', content: buildEvidenceMessage(report) }],
+    messages: [
+      { role: 'user', content: [buildEvidenceMessage(report), buildRetryMessage(earlier)].filter(Boolean).join('\n\n') },
+    ],
     max_iterations: MAX_ITERATIONS,
     // If a safety classifier declines the request, let the API retry it on its fallback model.
     betas: ['server-side-fallback-2026-07-01'],
