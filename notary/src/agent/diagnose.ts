@@ -163,7 +163,8 @@ export async function diagnose(
     }),
     betaZodTool({
       name: 'read_file',
-      description: 'Read one file, with line numbers. Read the whole file before drawing conclusions about it.',
+      description:
+        'Read one file. Each line is shown as "<line number>|<text>": the text, including its indentation, starts right after the bar. Read the whole file before drawing conclusions about it.',
       inputSchema: z.object({ path: z.string().describe('Path relative to the repository root.') }),
       run: ({ path }) =>
         guarded(() => {

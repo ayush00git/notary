@@ -81,11 +81,14 @@ export class Repo {
     return readFileSync(file, 'utf8');
   }
 
-  /** The file with 1-based line numbers, the form the model is shown. */
+  /**
+   * The file with 1-based line numbers, the form the model is shown. A bar ends
+   * the number, so where a line's own indentation starts is never in doubt.
+   */
   readNumbered(relativePath: string): string {
     return this.read(relativePath)
       .split('\n')
-      .map((line, index) => `${String(index + 1).padStart(4)}  ${line}`)
+      .map((line, index) => `${String(index + 1).padStart(4)}|${line}`)
       .join('\n');
   }
 

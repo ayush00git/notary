@@ -49,7 +49,7 @@ describe('Repo', () => {
   });
 
   it('reads a file with line numbers', () => {
-    expect(new Repo(root).readNumbered('src/session.ts')).toBe('   1  export const KEY = "store.session";\n   2  ');
+    expect(new Repo(root).readNumbered('src/session.ts')).toBe('   1|export const KEY = "store.session";\n   2|');
   });
 
   it('refuses paths outside the root, by .. or by absolute path', () => {
@@ -149,6 +149,62 @@ describe('applyEdits', () => {
     const repo = new Repo(root);
     expect(() => applyEdits(repo, [{ file: '.env', find: 'supersecret', replace: 'x' }])).toThrow(/not available/);
     expect(() => applyEdits(repo, [{ file: '../x', find: 'a', replace: 'b' }])).toThrow(/outside the repository/);
+  });
+});
+
+describe('applyEdits with the wrong indentation', () => {
+  let indented: string;
+  const source = [
+    'export function show(decision) {',
+    '  const banner = bannerFor(decision.offer);',
+    '  if (banner) flags.markSeen(decision);',
+    '  return banner;',
+    '}',
+    '',
+    'export function start(decision) {',
+    "  if (decision.offer === 'control') flags.markSeen(decision);",
+    '  return decision;',
+    '}',
+    '',
+  ].join('\n');
+
+  beforeAll(() => {
+    indented = mkdtempSync(path.join(tmpdir(), 'notary-indent-'));
+    writeFileSync(path.join(indented, 'offers.ts'), source);
+  });
+  afterAll(() => rmSync(indented, { recursive: true, force: true }));
+
+  const apply = (find: string, replace: string) =>
+    applyEdits(new Repo(indented), [{ file: 'offers.ts', find, replace }])[0]!.after;
+
+  it('finds a whole line whose indentation was miscounted and keeps the file\'s indentation', () => {
+    const after = apply('    if (banner) flags.markSeen(decision);', '    flags.markSeen(decision);');
+    expect(after).toContain('\n  flags.markSeen(decision);\n  return banner;');
+    expect(after).not.toContain('if (banner)');
+  });
+
+  it('removes a whole line, with its line break, when asked to', () => {
+    const after = apply("    if (decision.offer === 'control') flags.markSeen(decision);\n", '');
+    expect(after).toContain('export function start(decision) {\n  return decision;\n}');
+  });
+
+  it('shifts a multi-line replacement and keeps its own nesting', () => {
+    const after = apply(
+      '      const banner = bannerFor(decision.offer);\n      if (banner) flags.markSeen(decision);',
+      '      const banner = bannerFor(decision.offer);\n      if (decision.enrolled) {\n        flags.markSeen(decision);\n      }',
+    );
+    expect(after).toContain(
+      '  const banner = bannerFor(decision.offer);\n  if (decision.enrolled) {\n    flags.markSeen(decision);\n  }\n  return banner;',
+    );
+  });
+
+  it('still refuses when ignoring indentation leaves more than one place, or none', () => {
+    expect(() => apply('      }', '      };')).toThrow(/occurs 0 times in offers.ts \(2 times when indentation is ignored\)/);
+    expect(() => apply('    flags.markUnseen(decision);', 'x')).toThrow(/occurs 0 times in offers.ts; it has/);
+  });
+
+  it('does not loosen a match inside a line: only whole lines qualify', () => {
+    expect(() => apply('markSeen(decision) ;', 'x')).toThrow(/occurs 0 times/);
   });
 });
 
