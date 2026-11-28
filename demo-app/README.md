@@ -35,6 +35,11 @@ Open the store by hand at `http://localhost:5173/?flag=<flag name>`. The flag na
 the URL because Flagsmith allows only one running experiment per flag, so every run gets a
 new flag.
 
+To just look around, run `npm run setup -- --browse` once. It starts an experiment on the
+flag `checkout_button`, which the store uses when its address has no `?flag=`, so plain
+`http://localhost:5173/` works. Without that, an address with no flag shows every shopper
+"Buy now". Use **Sign out** in the top bar to sign in as someone else and see their button.
+
 `setup` prints `{ run, flag, feature_id, option_id, metric_id, experiment_id, status, app_url }`.
 
 ### Traffic options

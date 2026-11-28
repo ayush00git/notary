@@ -4,12 +4,18 @@
 //
 // Prints JSON: { run, flag, feature_id, option_id, metric_id, experiment_id, status, app_url }.
 // Every run gets its own flag, because Flagsmith allows one active experiment per flag.
+//
+//   npm run setup -- --browse
+//
+// does the same once on the flag "checkout_button", the one the store uses when its
+// address has no ?flag=. After that http://localhost:5173/ works for looking around.
 
 import { admin, requireEnv } from './lib.mjs';
 
 const { PROJECT_ID, ENV_KEY } = requireEnv();
 const run = Date.now().toString(36);
-const FLAG = `checkout_button_${run}`;
+const browse = process.argv.includes('--browse');
+const FLAG = browse ? 'checkout_button' : `checkout_button_${run}`;
 
 // The flag's own value is the control; "buy_now" is the one keyed variation.
 const feature = await admin('POST', `/projects/${PROJECT_ID}/features/`, {
@@ -51,5 +57,5 @@ console.log(JSON.stringify({
   metric_id: metric.id,
   experiment_id: experiment.id,
   status: started.status,
-  app_url: `http://localhost:5173/?flag=${FLAG}`,
+  app_url: browse ? 'http://localhost:5173/' : `http://localhost:5173/?flag=${FLAG}`,
 }, null, 2));
