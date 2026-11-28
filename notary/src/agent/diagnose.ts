@@ -70,6 +70,7 @@ How to work:
 - Reason from the evidence: its direction and size are clues. An explanation has to account for the numbers you were given, not just be a plausible bug.
 - Propose a fix only for a cause you can point to in code you have read. If you cannot find one, say so with found: false. A wrong fix is worse than none.
 - Keep the fix minimal. Do not refactor, rename, or change behaviour the evidence does not implicate.
+- Leave the code tidy. When you remove a statement, remove its whole line and leave no blank or whitespace-only line behind. Remove or reword a comment that your change makes untrue.
 - Before a fix relies on an SDK method or field, confirm it in the package's type declarations. Write code that type-checks without casts.
 - The fix has to be right at any rollout percentage, not only when every identity is enrolled.
 
