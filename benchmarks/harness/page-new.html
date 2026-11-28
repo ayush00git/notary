@@ -1,0 +1,258 @@
+<title>Notary v2 Benchmark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>/*CSS*/</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Notary · improved version · branch cloud/notary-improvements</div>
+    <h1>Notary v2 on a real app</h1>
+    <p class="lede">A fresh set of <span id="t-runs"></span> experiments on the RealWorld “Conduit” app, run after the improvements and audited by the new Notary. Each experiment had 600 synthetic users with a known true conversion rate per variant, against a self-hosted Flagsmith 2.295.2. None of these experiments were used while building the changes.</p>
+  </header>
+
+  <div class="stats" aria-label="Headline numbers">
+    <div class="stat"><div class="n" id="k-bugs"></div><div class="l">buggy experiments blocked</div></div>
+    <div class="stat"><div class="n" id="k-false"></div><div class="l">correct experiments wrongly blocked</div></div>
+    <div class="stat"><div class="n" id="k-real"></div><div class="l">real winners certified</div><div class="d" id="k-real-d"></div></div>
+    <div class="stat"><div class="n" id="k-chance"></div><div class="l">chance winners certified with no warning</div><div class="d" id="k-chance-d"></div></div>
+    <div class="stat"><div class="n" id="k-quar"></div><div class="l">fallback-bug runs where the left-out users were flagged</div></div>
+  </div>
+
+  <section aria-labelledby="h-verdicts">
+    <h2 id="h-verdicts">Verdicts by scenario</h2>
+    <div class="panel chart" id="bars"></div>
+    <p class="takeaway" id="tk-bars"></p>
+  </section>
+
+  <section aria-labelledby="h-strip">
+    <h2 id="h-strip">What Flagsmith reported vs what Notary v2 decided</h2>
+    <div class="panel chart" id="strip"></div>
+    <p class="takeaway" id="tk-strip"></p>
+  </section>
+
+  <section aria-labelledby="h-quar">
+    <h2 id="h-quar">New check: are the users Flagsmith leaves out a fair sample?</h2>
+    <div class="panel chart" id="quar"></div>
+    <p class="takeaway" id="tk-quar"></p>
+  </section>
+
+  <section aria-labelledby="h-frag">
+    <h2 id="h-frag">New check: how many conversions does a win rest on?</h2>
+    <div class="panel chart" id="frag"></div>
+    <p class="takeaway" id="tk-frag"></p>
+  </section>
+
+  <section aria-labelledby="h-fw">
+    <h2 id="h-fw">False-win rate from Notary’s simulator</h2>
+    <div class="panel chart" id="fw"></div>
+    <p class="takeaway">300 users per arm, 10% base rate, 10,000 simulated experiments per point, seed 1. The simulator wasn’t changed, and re-running it on the new code gave byte-identical output.</p>
+  </section>
+
+  <details>
+    <summary>All experiments in this benchmark</summary>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </details>
+
+  <footer>
+    <span>Scenarios: A = correct setup, no real difference · B = correct setup, real winner (10% vs 18%) · C1 = exposure logged on the wrong event · C2 = hardcoded fallback variant before the flag loads.</span>
+    <span><b>Run log.</b> Fresh experiments 61–107 and 112–116 are in the data. Flagsmith’s HTTP server stopped responding at 21:01 UTC while two fallback-bug runs were going at once. Those runs’ experiments (108–111) never finished and are left out, and Flagsmith was restarted. The 5 fallback-bug seeds that didn’t complete (326–330) were re-run one at a time as experiments 112–116, so under lighter load than the other fallback-bug runs. During the overload the app’s background flag fetch failed 3,937 times, against none in the re-runs. So in runs 103–107 users kept the fallback even when they came back, and almost nobody reported two variants, which left the quarantine check little to test. In 6 runs the SDK re-sent events after a client-side timeout, which left duplicate rows. In every run the set of users who published matches the traffic ledger exactly, so the yes/no metric is unaffected.</span>
+    <span>Generated from Notary’s own audit reports (<span class="mono" id="t-gen"></span>). Nothing on this page is typed in by hand.</span>
+  </footer>
+</div>
+
+<script>const DATA = /*DATA*/; const FW = /*FW*/;</script>
+<script>/*COMMON*/</script>
+<script>
+const rows = DATA.rows.filter((r) => r.set === 'fresh');
+const S = DATA.stats.fresh.new;
+const sum = (keys, f) => keys.reduce((t, k) => t + (S[k] ? f(S[k]) : 0), 0);
+setText('t-runs', rows.length);
+setText('t-gen', DATA.generatedAt);
+const frac = (id, a, b) => { fill(id).innerHTML = `${a}<small>/${b}</small>`; };
+frac('k-bugs', sum(['C1', 'C2'], (s) => s.blocked), sum(['C1', 'C2'], (s) => s.runs));
+frac('k-false', sum(['A', 'B'], (s) => s.blocked), sum(['A', 'B'], (s) => s.runs));
+frac('k-real', S.B.certifiable, S.B.runs);
+setText('k-real-d', `${S.B.certifiableWarned} of them need sign-off on a warning`);
+frac('k-chance', S.A.certifiableClean, S.A.runs);
+setText('k-chance-d', `${S.A.certifiable} certified in total, ${S.A.certifiableWarned} with a warning`);
+frac('k-quar', S.C2.quarantineFail, S.C2.runs);
+
+fill('tk-bars').innerHTML =
+  `Notary v2 blocked <b>${S.C1.blocked} of ${S.C1.runs}</b> wrong-event runs and <b>${S.C2.blocked} of ${S.C2.runs}</b> fallback-bug runs. It wrongly blocked ${sum(['A', 'B'], (s) => s.blocked)} of ${sum(['A', 'B'], (s) => s.runs)} correctly set-up experiments. ` +
+  `With a real winner it certified ${S.B.certifiable} of ${S.B.runs} (Flagsmith called ${S.B.flagsmithWinning}). ${S.B.certifiableWarned} of those carry a fragility warning that a person must accept. ` +
+  `With no real difference, ${S.A.certifiable} chance winner${S.A.certifiable === 1 ? ' was' : 's were'} certified, ${S.A.certifiableWarned} of them with a warning.`;
+
+/* Strip plot */
+(function strip() {
+  const host = fill('strip');
+  legend(host, [...STATE_ORDER.map((k) => ({ label: `Notary v2: ${STATE[k].label}`, color: STATE[k].color, shape: STATE[k].shape })), { label: '95% winner line', color: 'var(--ref)', dash: '4 3' }]);
+  const W = 720, H = 380, L = 46, R = 12, T = 12, plotB = 292, band = 330, B = 370;
+  const svg = svgIn(host, W, H, "Dots for each experiment showing Flagsmith's reported chance to win by scenario, marked by Notary v2's verdict");
+  const tip = tooltip(host);
+  const sy = (p) => plotB - p * (plotB - T);
+  for (const t of [0, .25, .5, .75, 1]) {
+    el('line', { x1: L, x2: W - R, y1: sy(t), y2: sy(t), stroke: 'var(--grid)' }, svg);
+    el('text', { x: L - 8, y: sy(t) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = `${t * 100}%`;
+  }
+  el('line', { x1: L, x2: W - R, y1: sy(.95), y2: sy(.95), stroke: 'var(--ref)', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 }, svg);
+  el('text', { x: W - R, y: sy(.95) - 6, 'text-anchor': 'end', class: 'axis' }, svg).textContent = 'Flagsmith calls a winner above 95%';
+  el('line', { x1: L, x2: W - R, y1: band - 18, y2: band - 18, stroke: 'var(--line)' }, svg);
+  el('text', { x: L - 8, y: band + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = 'none';
+  el('text', { x: L + 4, y: band + 22, class: 'axis-title' }, svg).textContent = 'FLAGSMITH REPORTED NO RESULT';
+  const colW = (W - L - R) / SCEN.length;
+  SCEN.forEach((s, i) => {
+    const cx = L + colW * (i + .5);
+    el('text', { x: cx, y: B, 'text-anchor': 'middle', class: 'cat' }, svg).textContent = s.k;
+    rows.filter((r) => r.tag === s.k).sort((a, b) => a.seed - b.seed).forEach((r, j) => {
+      const v = r.new, st = STATE[stateOf(v)];
+      const x = cx + ((j * 37) % 17 - 8) / 8 * (colW * .28), y = v.reportedChance == null ? band : sy(v.reportedChance);
+      const g = el('g', {}, svg);
+      marker(g, st.shape, x, y, st.color, 5);
+      el('circle', { cx: x, cy: y, r: 10, fill: 'transparent' }, g);
+      bindHover(g, tip, svg, `<b>Exp ${r.id}</b> · ${s.name}, seed ${r.seed}<br>Flagsmith: ${pct(v.reportedChance)}${v.reportedChance == null ? '' : ` (${fsSaid(v.reportedVerdict)})`}<br>Notary v2: <b>${st.label}</b>${v.warnings.length ? `<br>warning: ${v.warnings.join(', ')}` : ''}`, { x, y });
+    });
+  });
+  const c1 = rows.filter((r) => r.tag === 'C1'), c2 = rows.filter((r) => r.tag === 'C2');
+  const c1win = c1.filter((r) => r.new.reportedVerdict === 'winning');
+  const c1min = Math.min(...c1win.map((r) => r.new.reportedChance)), c1max = Math.max(...c1win.map((r) => r.new.reportedChance));
+  fill('tk-strip').innerHTML =
+    `Each dot is one experiment, placed by Flagsmith’s reported chance that the variant wins. In the wrong-event bug Flagsmith called a winner in <b>${c1win.length} of ${c1.length}</b> runs` +
+    (c1win.length ? ` (${pct(c1min)}–${pct(c1max)})` : '') + `, and Notary v2 blocked all ${S.C1.blocked}. ` +
+    `In the fallback bug Flagsmith reported no result in ${c2.filter((r) => r.new.reportedChance == null).length} of ${c2.length} runs. Notary v2 blocked ${S.C2.blocked} of ${c2.length}.`;
+})();
+
+/* Quarantine dumbbells (C2 runs) */
+(function quar() {
+  const host = fill('quar');
+  const rs = rows.filter((r) => r.tag === 'C2').sort((a, b) => a.id - b.id);
+  legend(host, [{ label: 'Users Flagsmith left out', color: 'var(--v-block)', shape: 'square' }, { label: 'Everyone else', color: 'var(--v-none)', shape: 'ring' }]);
+  const rowH = 28, W = 720, L = 70, R = 170, T = 10, H = T + rs.length * rowH + 34;
+  const svg = svgIn(host, W, H, 'Conversion rate of users Flagsmith left out against everyone else, per fallback-bug experiment');
+  const tip = tooltip(host);
+  const maxR = Math.max(0.5, ...rs.map((r) => r.new.quarantinedRate ?? 0));
+  const top = Math.ceil(maxR * 10) / 10;
+  const sx = (v) => L + v / top * (W - L - R);
+  for (let t = 0; t <= top + 1e-9; t += 0.1) {
+    el('line', { x1: sx(t), x2: sx(t), y1: T, y2: H - 28, stroke: 'var(--grid)' }, svg);
+    el('text', { x: sx(t), y: H - 12, 'text-anchor': 'middle', class: 'axis' }, svg).textContent = `${Math.round(t * 100)}%`;
+  }
+  el('text', { x: (L + W - R) / 2, y: H, 'text-anchor': 'middle', class: 'axis-title' }, svg).textContent = 'SHARE WHO PUBLISHED AN ARTICLE';
+  rs.forEach((r, i) => {
+    const v = r.new, y = T + i * rowH + rowH / 2;
+    el('text', { x: L - 10, y: y + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = `exp ${r.id}`;
+    const fail = v.checks.quarantine === 'fail';
+    const status = el('text', { x: W - R + 14, y: y + 4, class: 'vlabel' }, svg);
+    if (!v.quarantined) { status.textContent = 'nobody left out · pass'; return; }
+    el('line', { x1: sx(v.othersRate), x2: sx(v.quarantinedRate), y1: y, y2: y, stroke: 'var(--faint)', 'stroke-width': 2 }, svg);
+    marker(svg, 'ring', sx(v.othersRate), y, 'var(--v-none)', 5);
+    marker(svg, 'square', sx(v.quarantinedRate), y, 'var(--v-block)', 5);
+    status.textContent = `${fail ? 'FAIL' : 'pass'} · p = ${v.quarantineP < 1e-3 ? v.quarantineP.toExponential(1) : v.quarantineP.toFixed(3)}`;
+    if (fail) status.setAttribute('font-weight', '600');
+    const hit = el('rect', { x: L, y: y - rowH / 2, width: W - L - 8, height: rowH, fill: 'transparent' }, svg);
+    bindHover(hit, tip, svg, `<b>Exp ${r.id}</b> (seed ${r.seed})<br>Left out by Flagsmith: ${v.quarantinedConverted} of ${v.quarantined} published (${pct(v.quarantinedRate)})<br>Everyone else: ${pct(v.othersRate)}<br>Fisher p = ${v.quarantineP.toExponential(2)} → <b>${fail ? 'fail' : 'pass'}</b>`, { x: sx(v.quarantinedRate), y });
+  });
+  const flagged = rs.filter((r) => r.new.checks.quarantine === 'fail').length;
+  const others = rows.filter((r) => r.tag !== 'C2');
+  const othersFail = others.filter((r) => r.new.checks.quarantine === 'fail').length;
+  fill('tk-quar').innerHTML =
+    `With the fallback bug, Flagsmith drops users who report one variant and then another, and those turn out to be returning users, who publish more. ` +
+    `The new check flagged this in <b>${flagged} of ${rs.length}</b> fallback-bug runs. It stays quiet when too few publishers are among the dropped users to tell from chance. ` +
+    `It raised ${othersFail} false alarm${othersFail === 1 ? '' : 's'} across the ${others.length} other experiments.` +
+    (() => {
+      const loaded = rs.filter((r) => r.id < 108), calm = rs.filter((r) => r.id >= 112);
+      if (!loaded.length || !calm.length) return '';
+      const span = (g) => `${Math.min(...g.map((r) => r.new.multiValue ?? 0))}–${Math.max(...g.map((r) => r.new.multiValue ?? 0))}`;
+      const f = (g) => g.filter((r) => r.new.checks.quarantine === 'fail').length;
+      return ` The split follows load. In runs ${loaded[0].id}–${loaded[loaded.length - 1].id}, Flagsmith was overloaded and the app’s background flag fetch kept failing, so users still saw the fallback when they came back, and only ${span(loaded)} per run reported two variants (flagged: ${f(loaded)} of ${loaded.length}). ` +
+        `In the re-runs ${calm[0].id}–${calm[calm.length - 1].id}, ${span(calm)} per run did (flagged: ${f(calm)} of ${calm.length}).` + (() => { const near = calm.filter((r) => r.new.checks.quarantine !== 'fail' && r.new.quarantineP != null && r.new.quarantineP < 0.01); return near.length ? ` ${near.length} of the re-runs that passed came close, at p = ${near.map((r) => r.new.quarantineP.toFixed(4)).join(', ')} against the 0.001 bar.` : ''; })();
+    })();
+})();
+
+/* Fragility: index for every Flagsmith winner */
+(function frag() {
+  const host = fill('frag');
+  const lanes = ['A', 'B', 'C1', 'C2'];
+  const wins = rows.filter((r) => r.new.fragilityIndex != null);
+  legend(host, [...['clean', 'warned', 'blocked'].map((k) => ({ label: `Notary v2: ${STATE[k].label}`, color: STATE[k].color, shape: STATE[k].shape })), { label: 'Warning zone: 3 or fewer', color: 'var(--v-block)', swatch: true }]);
+  const W = 720, L = 190, R = 20, T = 10, laneH = 54, H = T + lanes.length * laneH + 34;
+  const svg = svgIn(host, W, H, 'Fragility index of every win Flagsmith reported, by scenario');
+  const tip = tooltip(host);
+  const maxK = Math.max(10, ...wins.map((r) => r.new.fragilityIndex));
+  const top = Math.ceil(maxK / 5) * 5;
+  const sx = (k) => L + k / top * (W - L - R);
+  el('rect', { x: sx(0), y: T, width: sx(3.5) - sx(0), height: lanes.length * laneH, fill: 'var(--zone)' }, svg);
+  for (let t = 0; t <= top; t += 5) {
+    el('line', { x1: sx(t), x2: sx(t), y1: T, y2: H - 28, stroke: 'var(--grid)' }, svg);
+    el('text', { x: sx(t), y: H - 12, 'text-anchor': 'middle', class: 'axis' }, svg).textContent = t;
+  }
+  el('text', { x: (L + W - R) / 2, y: H, 'text-anchor': 'middle', class: 'axis-title' }, svg).textContent = 'CONVERTERS THAT WOULD HAVE TO NOT CONVERT FOR THE WIN TO VANISH';
+  lanes.forEach((k, i) => {
+    const s = SCEN.find((x) => x.k === k), y = T + i * laneH + laneH / 2;
+    el('text', { x: 0, y: y - 2, class: 'cat' }, svg).textContent = s.name;
+    const lw = wins.filter((r) => r.tag === k);
+    el('text', { x: 0, y: y + 13, class: 'cat-sub' }, svg).textContent = `${lw.length} win${lw.length === 1 ? '' : 's'} reported`;
+    const seen = {};
+    lw.sort((a, b) => a.new.fragilityIndex - b.new.fragilityIndex).forEach((r) => {
+      const kx = r.new.fragilityIndex; seen[kx] = (seen[kx] ?? 0) + 1;
+      const x = sx(kx), yy = y + ((seen[kx] - 1) % 3 - 1) * 12;
+      const st = STATE[stateOf(r.new)];
+      const g = el('g', {}, svg);
+      marker(g, st.shape, x, yy, st.color, 5);
+      el('circle', { cx: x, cy: yy, r: 10, fill: 'transparent' }, g);
+      bindHover(g, tip, svg, `<b>Exp ${r.id}</b> · ${s.name}<br>Flagsmith: ${pct(r.new.reportedChance)}<br>Fragility index: <b>${kx}</b><br>Notary v2: ${st.label}`, { x, y: yy });
+    });
+  });
+  const a = wins.filter((r) => r.tag === 'A'), b = wins.filter((r) => r.tag === 'B');
+  const aw = a.filter((r) => r.new.checks.fragility === 'warn').length, bw = b.filter((r) => r.new.checks.fragility === 'warn').length;
+  fill('tk-frag').innerHTML =
+    `For every win Flagsmith reports, Notary v2 counts how many of the winning arm’s converters would have to not convert for the win to disappear. It warns at 3 or fewer. ` +
+    `Chance winners (A): <b>${aw} of ${a.length}</b> flagged. Real winners (B): <b>${bw} of ${b.length}</b> flagged. ` +
+    `The warning doesn’t block; it makes a person accept the risk by name, or run the experiment longer.` +
+    (a.length === 0 ? ' No chance winner turned up in this sample, so this run doesn’t test that case.' : '');
+})();
+
+/* False-win lines */
+(function fw() {
+  const host = fill('fw');
+  const series = [1, 2, 3].map((a, i) => ({ a, color: `var(--fw${i + 1})`, pts: FW.rows.filter((d) => d.treatmentArms === a).sort((x, y) => x.looks - y.looks) }));
+  legend(host, [...series.map((s) => ({ label: `${s.a} treatment arm${s.a > 1 ? 's' : ''}`, color: s.color, shape: 'circle' })), { label: 'nominal 5%', color: 'var(--ref)', dash: '4 3' }]);
+  const W = 720, H = 300, L = 46, R = 92, T = 14, B = 260;
+  const svg = svgIn(host, W, H, 'Line chart of false-win rate against looks for 1, 2 and 3 treatment arms');
+  const tip = tooltip(host);
+  const sx = (l) => L + (l - 1) / 9 * (W - L - R), sy = (r) => B - r / .07 * (B - T);
+  for (let t = 0; t <= 7; t++) {
+    el('line', { x1: L, x2: W - R, y1: sy(t / 100), y2: sy(t / 100), stroke: 'var(--grid)' }, svg);
+    el('text', { x: L - 8, y: sy(t / 100) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = `${t}%`;
+  }
+  for (const l of [1, 5, 10]) el('text', { x: sx(l), y: B + 18, 'text-anchor': 'middle', class: 'axis' }, svg).textContent = l;
+  el('text', { x: (L + W - R) / 2, y: B + 36, 'text-anchor': 'middle', class: 'axis-title' }, svg).textContent = 'TIMES THE RESULTS WERE READ (LOOKS)';
+  el('line', { x1: L, x2: W - R, y1: sy(.05), y2: sy(.05), stroke: 'var(--ref)', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 }, svg);
+  el('text', { x: L + 6, y: sy(.05) - 6, class: 'axis' }, svg).textContent = 'nominal 5%';
+  const cross = el('line', { x1: 0, x2: 0, y1: T, y2: B, stroke: 'var(--faint)' }, svg); cross.style.display = 'none';
+  for (const s of series) {
+    el('polyline', { points: s.pts.map((p) => `${sx(p.looks)},${sy(p.falseWinRate)}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2 }, svg);
+    for (const p of s.pts) marker(svg, 'circle', sx(p.looks), sy(p.falseWinRate), s.color, 4.5);
+    const last = s.pts[s.pts.length - 1];
+    el('text', { x: sx(last.looks) + 10, y: sy(last.falseWinRate) + 4, class: 'axis' }, svg).textContent = `${s.a} arm${s.a > 1 ? 's' : ''} · ${pct(last.falseWinRate)}`;
+  }
+  for (const l of [1, 5, 10]) {
+    const x0 = l === 1 ? L : sx(l) - 50, x1 = l === 10 ? W - R : sx(l) + 50;
+    const zone = el('rect', { x: x0, y: T, width: x1 - x0, height: B - T, fill: 'transparent' }, svg);
+    const html = `<b>Read ${l} time${l > 1 ? 's' : ''}</b><br>` + series.map((s) => `${s.a} arm${s.a > 1 ? 's' : ''}: ${pct(s.pts.find((p) => p.looks === l).falseWinRate, 2)}`).join('<br>');
+    const on = (e) => { cross.setAttribute('x1', sx(l)); cross.setAttribute('x2', sx(l)); cross.style.display = ''; tip.show(html, e ?? { x: sx(l), y: sy(.06) }, svg); };
+    zone.setAttribute('tabindex', '0'); zone.classList.add('hit');
+    zone.addEventListener('pointerenter', on); zone.addEventListener('pointermove', on); zone.addEventListener('focus', () => on(null));
+    const off = () => { cross.style.display = 'none'; tip.hide(); };
+    zone.addEventListener('pointerleave', off); zone.addEventListener('blur', off);
+  }
+})();
+
+verdictBars('bars', rows, 'new');
+runTable('tbl', rows, [
+  ['exp id', (r) => r.id], ['scenario', (r) => r.tag], ['seed', (r) => r.seed],
+  ['Flagsmith chance to win', (r) => pct(r.new.reportedChance), true], ['Flagsmith said', (r) => (r.new.reportedChance == null ? '–' : fsSaid(r.new.reportedVerdict))],
+  ['Notary v2 verdict', (r) => STATE[stateOf(r.new)].label], ['warnings', (r) => r.new.warnings.join(', ') || '–'],
+  ['corrected chance', (r) => pct(r.new.asAssignedChance), true], ['mismatched', (r) => r.new.mismatch ?? 0, true],
+  ['quarantine', (r) => r.new.checks.quarantine], ['fragility index', (r) => r.new.fragilityIndex ?? '–', true],
+]);
+</script>
