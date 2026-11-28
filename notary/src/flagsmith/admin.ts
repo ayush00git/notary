@@ -182,6 +182,16 @@ export interface NewExperiment {
   allocations: Record<number, number>;
 }
 
+/** One row of an environment's list of experiments. */
+export interface ExperimentSummary {
+  id: number;
+  name: string;
+  featureName: string;
+  status: ExperimentInfo['status'];
+  /** Share of identities that enter the experiment, 0..100. Null when the experiment has no rollout (it is completed). */
+  rolloutPercentage: number | null;
+}
+
 export type RefreshOutcome = { accepted: true } | { accepted: false; retryAfterSeconds: number | null };
 
 /** What the flag serves once an experiment is completed. */
@@ -232,6 +242,43 @@ export class FlagsmithAdmin {
       metricEvents.set(m.metric, metric.definition.event);
     }
     return toExperimentInfo(api, environmentKey, metricEvents);
+  }
+
+  /**
+   * Every experiment in the environment, in Flagsmith's order (newest first).
+   * The list endpoint is paginated and leaves the rollout out, so each page is
+   * followed and the rollout is read from the experiment itself.
+   */
+  async listExperiments(environmentKey: string): Promise<ExperimentSummary[]> {
+    const base = `/environments/${environmentKey}/experiments/`;
+    type Listed = { id: number; name: string; status: ExperimentInfo['status']; feature: { name: string } };
+    const listed: Listed[] = [];
+    for (let page = 1; ; page++) {
+      const body = await this.request<{ next: string | null; results: Listed[] }>('GET', `${base}?page=${page}`);
+      listed.push(...body.results);
+      if (!body.next || body.results.length === 0) break;
+    }
+
+    const summaries: ExperimentSummary[] = [];
+    // A few at a time, so a large environment does not open a request per experiment at once.
+    for (let start = 0; start < listed.length; start += 8) {
+      const batch = listed.slice(start, start + 8).map(async (experiment) => {
+        // Completing an experiment removes its rollout, so there is nothing to read.
+        const detail =
+          experiment.status === 'completed'
+            ? null
+            : await this.request<Pick<ApiExperiment, 'experiment_rollout'>>('GET', `${base}${experiment.id}/`);
+        return {
+          id: experiment.id,
+          name: experiment.name,
+          featureName: experiment.feature.name,
+          status: experiment.status,
+          rolloutPercentage: detail?.experiment_rollout?.rollout_percentage ?? null,
+        };
+      });
+      summaries.push(...(await Promise.all(batch)));
+    }
+    return summaries;
   }
 
   async getReportedResults(environmentKey: string, experimentId: number): Promise<ReportedResults | null> {
