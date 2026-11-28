@@ -12,3 +12,7 @@ export function loadSession(): Session | null {
 export function saveSession(session: Session): void {
   localStorage.setItem(KEY, JSON.stringify(session));
 }
+
+export function clearSession(): void {
+  localStorage.removeItem(KEY);
+}

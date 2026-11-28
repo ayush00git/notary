@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useFlags, useFlagsmith, useFlagsmithLoading } from '@flagsmith/flagsmith/react';
-import { saveSession, type Session } from './session';
+import { clearSession, saveSession, type Session } from './session';
 
 const PRODUCT = {
   id: 'mug',
@@ -42,6 +42,16 @@ export function App({ flagName, session }: { flagName: string; session: Session 
     saveSession({ userId: id, cart });
   }
 
+  // Back to a signed-out store with an empty cart, so someone else can sign in.
+  async function signOut() {
+    clearSession();
+    await flagsmith.logout();
+    setUserId(null);
+    setCart([]);
+    setStep('cart');
+    setPurchased(null);
+  }
+
   function addToCart() {
     const next = [...cart, PRODUCT.id];
     setCart(next);
@@ -71,6 +81,9 @@ export function App({ flagName, session }: { flagName: string; session: Session 
               <b data-testid="user">{userId}</b>
             </span>
             <span className="cart-count">Cart {cart.length}</span>
+            <button className="link" data-testid="sign-out" onClick={signOut}>
+              Sign out
+            </button>
           </div>
         )}
       </header>

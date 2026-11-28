@@ -250,6 +250,24 @@ button.quiet {
   border-color: var(--line);
 }
 
+button.link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.link:hover {
+  color: var(--ink);
+  opacity: 1;
+}
+
 button.wide {
   width: 100%;
 }
@@ -392,7 +410,7 @@ input {
 
   .topbar-meta b {
     display: block;
-    max-width: 38vw;
+    max-width: 24vw;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
