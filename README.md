@@ -79,6 +79,10 @@ This runs the whole story on two demo apps in about 13 minutes:
 
 Two steps are always a person's and the script never does them: merging a fix and approving a winner. Run `./demo.sh` with no argument to see the stages, and [`exp.md`](exp.md) for a hands-on walkthrough.
 
+## Tested on a real app
+
+Beyond the demo apps, Notary was tested against the open-source RealWorld "Conduit" app across 56 experiments. It caught every planted instrumentation bug, including 10 runs where Flagsmith reported a 97–99.9% false winner, and never blocked a correctly instrumented experiment. The weaknesses found are written up too. See [`REAL_APP_TEST.md`](REAL_APP_TEST.md).
+
 ## Use it from an AI agent (MCP)
 
 Notary is also an MCP server, so an agent like Claude Code or Cursor can ask whether an experiment can be trusted:
