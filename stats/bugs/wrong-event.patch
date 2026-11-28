@@ -1,0 +1,79 @@
+diff --git a/conduit/src/app/experiments/first-post-prompt.ts b/conduit/src/app/experiments/first-post-prompt.ts
+index 7a053dc..f27f4e4 100644
+--- a/conduit/src/app/experiments/first-post-prompt.ts
++++ b/conduit/src/app/experiments/first-post-prompt.ts
+@@ -13,7 +13,7 @@
+ //   FLAGSMITH_API_URL          e.g. http://localhost:8000 (self-hosted)
+ //   FIRST_POST_FLAG            name of the multivariate flag
+ 
+-import { Flagsmith } from '@flagsmith/nodejs';
++import { Flag, Flagsmith } from '@flagsmith/nodejs';
+ 
+ export const ARTICLE_PUBLISHED_EVENT = 'article_published';
+ 
+@@ -46,14 +46,38 @@ const client =
+ /** The identity Flagsmith buckets on: the user's public, stable username. */
+ export const identityFor = (username: string): string => username;
+ 
+-/**
+- * The card to render on the home page for this user, or null for none.
+- * Reading the flag this way records the exposure for enrolled users.
+- */
++async function readFlag(username: string) {
++  const flags = await client!.getIdentityFlags(identityFor(username));
++  return flags.getFlag(flagName!);
++}
++
++function recordExposure(flag: Awaited<ReturnType<typeof readFlag>>, username: string): void {
++  if (!(flag instanceof Flag) || !flag.experiment?.inExperiment || flag.variant === undefined) return;
++  client!.trackExposureEvent(flagName!, {
++    identifier: identityFor(username),
++    value: flag.variant,
++    metadata: { experiment_id: flag.experiment.id },
++  });
++}
++
++/** The card to render on the home page for this user, or null for none. */
+ export async function firstPostPromptFor(username: string): Promise<FirstPostPrompt | null> {
+   if (!client || !flagName) return null;
+-  const flag = await client.getExperimentFlag(flagName, identityFor(username));
+-  return flag.enabled && flag.value === 'write_prompt' ? WRITE_PROMPT : null;
++  const flag = await readFlag(username);
++  const showCard = flag.enabled && flag.value === 'write_prompt';
++  // Users without the card see the plain home page: that is their side of the test.
++  if (!showCard) recordExposure(flag, username);
++  return showCard ? WRITE_PROMPT : null;
++}
++
++/**
++ * Sign-in. Brand-new users go through the welcome tour first, so the card is
++ * first seen on the dashboard they land on when they sign in: count them here.
++ */
++export async function recordFirstPostPromptSeenOnSignIn(username: string): Promise<void> {
++  if (!client || !flagName) return;
++  const flag = await readFlag(username);
++  if (flag.enabled && flag.value === 'write_prompt') recordExposure(flag, username);
+ }
+ 
+ /** The conversion: the user published an article. */
+diff --git a/conduit/src/app/routes/auth/auth.controller.ts b/conduit/src/app/routes/auth/auth.controller.ts
+index 2e98746..8412da6 100644
+--- a/conduit/src/app/routes/auth/auth.controller.ts
++++ b/conduit/src/app/routes/auth/auth.controller.ts
+@@ -1,7 +1,7 @@
+ import { NextFunction, Request, Response, Router } from 'express';
+ import auth from './auth';
+ import { createUser, getCurrentUser, login, updateUser } from './auth.service';
+-import { firstPostPromptFor } from '../../experiments/first-post-prompt';
++import { firstPostPromptFor, recordFirstPostPromptSeenOnSignIn } from '../../experiments/first-post-prompt';
+ 
+ const router = Router();
+ 
+@@ -31,6 +31,7 @@ router.post('/users', async (req: Request, res: Response, next: NextFunction) =>
+ router.post('/users/login', async (req: Request, res: Response, next: NextFunction) => {
+   try {
+     const user = await login(req.body.user);
++    await recordFirstPostPromptSeenOnSignIn(user.username);
+     res.json({ user });
+   } catch (error) {
+     next(error);

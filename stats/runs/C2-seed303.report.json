@@ -1,0 +1,308 @@
+{
+  "schema": "notary-audit/1",
+  "generatedAt": "2026-11-28T18:44:10.016Z",
+  "experiment": {
+    "id": 49,
+    "name": "first_post_prompt_c2s303_mx0rcq35",
+    "flag": "first_post_prompt_c2s303_mx0rcq35",
+    "status": "running",
+    "environmentKey": "<redacted-env-key>",
+    "startedAt": "2026-11-28T18:42:51.655Z",
+    "rolloutPercentage": 100,
+    "maxRolloutPercentage": 100,
+    "split": {
+      "write_prompt": 0.5,
+      "control": 0.5
+    },
+    "optionIds": {
+      "write_prompt": 49
+    }
+  },
+  "primaryMetric": {
+    "id": 49,
+    "name": "article_published_c2s303_mx0rcq35",
+    "event": "article_published"
+  },
+  "reported": {
+    "asOf": "2026-11-28T18:44:09.841Z",
+    "isFinal": false,
+    "metrics": [
+      {
+        "metricId": 49,
+        "arms": {
+          "control": {
+            "n": 153,
+            "sum": 4,
+            "sumSquares": 4
+          },
+          "write_prompt": {
+            "n": 398,
+            "sum": 41,
+            "sumSquares": 41
+          }
+        },
+        "inference": {
+          "write_prompt": null
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "assignment",
+      "title": "Reported variants match Flagsmith bucketing",
+      "status": "fail",
+      "summary": "100 of 600 exposed identities (16.7%) report a variant Flagsmith's bucketing did not give them. 100 of 100 mismatches were counted in \"write_prompt\", so the error favours that arm.",
+      "evidence": {
+        "identities": 600,
+        "counts": {
+          "ok": 451,
+          "mismatch": 100,
+          "multi_value": 49,
+          "not_enrolled": 0,
+          "unknown_variant": 0,
+          "no_variant": 0
+        },
+        "untrusted": 100,
+        "untrustedShare": 0.16666666666666666,
+        "failShare": 0.01,
+        "mismatchFlow": {
+          "write_prompt": {
+            "gained": 100,
+            "lost": 0
+          },
+          "control": {
+            "gained": 0,
+            "lost": 100
+          }
+        },
+        "sample": [
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_8",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_7",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_3",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_10",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_11",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_32",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_34",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_53",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_55",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          },
+          {
+            "identifier": "cw_c2s303_mx0rcq35_s303_67",
+            "class": "mismatch",
+            "reported": [
+              "write_prompt"
+            ],
+            "recomputed": {
+              "variant": "control",
+              "inExperiment": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "certified",
+      "title": "Result holds once untrusted identities are corrected",
+      "status": "fail",
+      "summary": "\"write_prompt\" on article_published_c2s303_mx0rcq35: Flagsmith reports no result chance to win (collecting data), but it is 97.4% (winning) when every identity is counted in the variant Flagsmith assigned it.",
+      "evidence": {
+        "comparisons": [
+          {
+            "metricId": 49,
+            "metric": "article_published_c2s303_mx0rcq35",
+            "variant": "write_prompt",
+            "reported": {
+              "n": 398,
+              "lift": null,
+              "chanceToWin": null,
+              "verdict": "collecting data"
+            },
+            "asAssigned": {
+              "n": 298,
+              "lift": 3.6088207094918507,
+              "chanceToWin": 0.9739608627768709,
+              "verdict": "winning"
+            },
+            "untrustedRemoved": {
+              "n": 298,
+              "lift": null,
+              "chanceToWin": null,
+              "verdict": "collecting data"
+            },
+            "verdictChanged": true
+          }
+        ],
+        "verdictFlips": 1
+      }
+    },
+    {
+      "id": "srm",
+      "title": "Sample ratio",
+      "status": "fail",
+      "summary": "Exposures do not match the configured split (p = 1.7e-25: write_prompt 398 vs 276 expected, control 153 vs 276 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.",
+      "evidence": {
+        "observed": {
+          "write_prompt": 398,
+          "control": 153
+        },
+        "expectedShares": {
+          "write_prompt": 0.5,
+          "control": 0.5
+        },
+        "total": 551,
+        "unexpectedVariants": [],
+        "flagsmithPValue": null,
+        "expectedCounts": {
+          "write_prompt": 275.5,
+          "control": 275.5
+        },
+        "chiSquare": 108.9382940108893,
+        "degreesOfFreedom": 1,
+        "pValue": 1.674174736489488e-25,
+        "threshold": 0.001,
+        "zeroShareWithTraffic": []
+      }
+    },
+    {
+      "id": "multiplicity",
+      "title": "Multiple arms: article_published_c2s303_mx0rcq35",
+      "status": "skipped",
+      "summary": "No arm has a result for this metric yet.",
+      "evidence": {
+        "arms": []
+      }
+    },
+    {
+      "id": "guardrails",
+      "title": "Guardrails",
+      "status": "skipped",
+      "summary": "This experiment has no guardrail metrics.",
+      "evidence": {
+        "arms": []
+      }
+    },
+    {
+      "id": "falsewin",
+      "title": "False-win rate",
+      "status": "pass",
+      "summary": "Run this way (1 treatment arm, results read 1 time, 276 identities per arm), an experiment with no real difference shows a winner about 0.0% of the time, against a nominal 5.0%.",
+      "evidence": {
+        "design": {
+          "treatmentArms": 1,
+          "identitiesPerArm": 276,
+          "baseRate": 0.026143790849673203,
+          "looks": 1,
+          "lowerIsBetter": false
+        },
+        "threshold": 0.95,
+        "falseWinRate": 0,
+        "nominalRate": 0.050000000000000044,
+        "monteCarloStandardError": 0,
+        "simulations": 4000,
+        "seed": 1
+      }
+    }
+  ],
+  "verdict": {
+    "decision": "blocked",
+    "winners": [],
+    "disqualified": [],
+    "blockers": [
+      "Failed: Reported variants match Flagsmith bucketing.",
+      "Failed: Result holds once untrusted identities are corrected.",
+      "Failed: Sample ratio."
+    ],
+    "warnings": []
+  },
+  "notes": []
+}

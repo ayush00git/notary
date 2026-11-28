@@ -1,0 +1,126 @@
+{
+  "tag": "A",
+  "seed": 13,
+  "experiment_id": 17,
+  "flag": "first_post_prompt_as13_mx0qkwew",
+  "rates": {
+    "control": 0.1,
+    "write_prompt": 0.1
+  },
+  "truth_by_arm": {
+    "write_prompt": {
+      "users": 278,
+      "published": 23,
+      "returned": 109
+    },
+    "control": {
+      "users": 322,
+      "published": 27,
+      "returned": 112
+    }
+  },
+  "user_errors": 0,
+  "conduit_exit": 0,
+  "audit_exit": 2,
+  "decision": "no_winner",
+  "winners": [],
+  "blockers": [],
+  "checks": {
+    "assignment": "pass",
+    "certified": "pass",
+    "srm": "pass",
+    "multiplicity": "pass",
+    "guardrails": "skipped",
+    "falsewin": "pass"
+  },
+  "reported": {
+    "metricId": 17,
+    "arms": {
+      "control": {
+        "n": 322,
+        "sum": 27,
+        "sumSquares": 27
+      },
+      "write_prompt": {
+        "n": 278,
+        "sum": 23,
+        "sumSquares": 23
+      }
+    },
+    "inference": {
+      "write_prompt": {
+        "lift": -0.013322675193178866,
+        "ciLow": -0.5396085779679213,
+        "ciHigh": 0.5129632275815635,
+        "chanceToWin": 0.4802143781250672
+      }
+    }
+  },
+  "certified": {
+    "comparisons": [
+      {
+        "metricId": 17,
+        "metric": "article_published_as13_mx0qkwew",
+        "variant": "write_prompt",
+        "reported": {
+          "n": 278,
+          "lift": -0.013322675193178866,
+          "chanceToWin": 0.4802143781250672,
+          "verdict": "inconclusive"
+        },
+        "asAssigned": {
+          "n": 278,
+          "lift": -0.013322675193178866,
+          "chanceToWin": 0.4802143781250672,
+          "verdict": "inconclusive"
+        },
+        "untrustedRemoved": {
+          "n": 278,
+          "lift": -0.013322675193178866,
+          "chanceToWin": 0.4802143781250672,
+          "verdict": "inconclusive"
+        },
+        "verdictChanged": false
+      }
+    ],
+    "verdictFlips": 0
+  },
+  "assignment": {
+    "identities": 600,
+    "counts": {
+      "ok": 600,
+      "mismatch": 0,
+      "multi_value": 0,
+      "not_enrolled": 0,
+      "unknown_variant": 0,
+      "no_variant": 0
+    },
+    "untrusted": 0,
+    "untrustedShare": 0,
+    "failShare": 0.01,
+    "mismatchFlow": {},
+    "sample": []
+  },
+  "srm": {
+    "observed": {
+      "write_prompt": 278,
+      "control": 322
+    },
+    "expectedShares": {
+      "write_prompt": 0.5,
+      "control": 0.5
+    },
+    "total": 600,
+    "unexpectedVariants": [],
+    "flagsmithPValue": null,
+    "expectedCounts": {
+      "write_prompt": 300,
+      "control": 300
+    },
+    "chiSquare": 3.2266666666666666,
+    "degreesOfFreedom": 1,
+    "pValue": 0.07244801352978686,
+    "threshold": 0.001,
+    "zeroShareWithTraffic": []
+  }
+}

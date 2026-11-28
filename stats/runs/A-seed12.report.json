@@ -1,0 +1,190 @@
+{
+  "schema": "notary-audit/1",
+  "generatedAt": "2026-11-28T18:21:14.700Z",
+  "experiment": {
+    "id": 16,
+    "name": "first_post_prompt_as12_mx0qjbvj",
+    "flag": "first_post_prompt_as12_mx0qjbvj",
+    "status": "running",
+    "environmentKey": "<redacted-env-key>",
+    "startedAt": "2026-11-28T18:20:00.282Z",
+    "rolloutPercentage": 100,
+    "maxRolloutPercentage": 100,
+    "split": {
+      "write_prompt": 0.5,
+      "control": 0.5
+    },
+    "optionIds": {
+      "write_prompt": 16
+    }
+  },
+  "primaryMetric": {
+    "id": 16,
+    "name": "article_published_as12_mx0qjbvj",
+    "event": "article_published"
+  },
+  "reported": {
+    "asOf": "2026-11-28T18:21:14.510Z",
+    "isFinal": false,
+    "metrics": [
+      {
+        "metricId": 16,
+        "arms": {
+          "control": {
+            "n": 278,
+            "sum": 33,
+            "sumSquares": 33
+          },
+          "write_prompt": {
+            "n": 322,
+            "sum": 38,
+            "sumSquares": 38
+          }
+        },
+        "inference": {
+          "write_prompt": {
+            "lift": -0.005834744965179721,
+            "ciLow": -0.4419082999618355,
+            "ciHigh": 0.43023881003147607,
+            "chanceToWin": 0.48953906492110477
+          }
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "assignment",
+      "title": "Reported variants match Flagsmith bucketing",
+      "status": "pass",
+      "summary": "All 600 exposed identities saw the variant Flagsmith assigns them.",
+      "evidence": {
+        "identities": 600,
+        "counts": {
+          "ok": 600,
+          "mismatch": 0,
+          "multi_value": 0,
+          "not_enrolled": 0,
+          "unknown_variant": 0,
+          "no_variant": 0
+        },
+        "untrusted": 0,
+        "untrustedShare": 0,
+        "failShare": 0.01,
+        "mismatchFlow": {},
+        "sample": []
+      }
+    },
+    {
+      "id": "certified",
+      "title": "Result holds once untrusted identities are corrected",
+      "status": "pass",
+      "summary": "Certified results are identical to what Flagsmith reports.",
+      "evidence": {
+        "comparisons": [
+          {
+            "metricId": 16,
+            "metric": "article_published_as12_mx0qjbvj",
+            "variant": "write_prompt",
+            "reported": {
+              "n": 322,
+              "lift": -0.005834744965179721,
+              "chanceToWin": 0.48953906492110477,
+              "verdict": "inconclusive"
+            },
+            "asAssigned": {
+              "n": 322,
+              "lift": -0.005834744965179721,
+              "chanceToWin": 0.48953906492110477,
+              "verdict": "inconclusive"
+            },
+            "untrustedRemoved": {
+              "n": 322,
+              "lift": -0.005834744965179721,
+              "chanceToWin": 0.48953906492110477,
+              "verdict": "inconclusive"
+            },
+            "verdictChanged": false
+          }
+        ],
+        "verdictFlips": 0
+      }
+    },
+    {
+      "id": "srm",
+      "title": "Sample ratio",
+      "status": "pass",
+      "summary": "Exposures match the configured split (p = 0.0724). Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.",
+      "evidence": {
+        "observed": {
+          "write_prompt": 322,
+          "control": 278
+        },
+        "expectedShares": {
+          "write_prompt": 0.5,
+          "control": 0.5
+        },
+        "total": 600,
+        "unexpectedVariants": [],
+        "flagsmithPValue": null,
+        "expectedCounts": {
+          "write_prompt": 300,
+          "control": 300
+        },
+        "chiSquare": 3.2266666666666666,
+        "degreesOfFreedom": 1,
+        "pValue": 0.07244801352978686,
+        "threshold": 0.001,
+        "zeroShareWithTraffic": []
+      }
+    },
+    {
+      "id": "multiplicity",
+      "title": "Multiple arms: article_published_as12_mx0qjbvj",
+      "status": "pass",
+      "summary": "Only one treatment arm, so the 95% bar needs no correction.",
+      "evidence": {
+        "treatmentArms": 1,
+        "perArmThreshold": 0.95
+      }
+    },
+    {
+      "id": "guardrails",
+      "title": "Guardrails",
+      "status": "skipped",
+      "summary": "This experiment has no guardrail metrics.",
+      "evidence": {
+        "arms": []
+      }
+    },
+    {
+      "id": "falsewin",
+      "title": "False-win rate",
+      "status": "pass",
+      "summary": "Run this way (1 treatment arm, results read 1 time, 300 identities per arm), an experiment with no real difference shows a winner about 2.1% of the time, against a nominal 5.0%.",
+      "evidence": {
+        "design": {
+          "treatmentArms": 1,
+          "identitiesPerArm": 300,
+          "baseRate": 0.11870503597122302,
+          "looks": 1,
+          "lowerIsBetter": false
+        },
+        "threshold": 0.95,
+        "falseWinRate": 0.02125,
+        "nominalRate": 0.050000000000000044,
+        "monteCarloStandardError": 0.002280265198392503,
+        "simulations": 4000,
+        "seed": 1
+      }
+    }
+  ],
+  "verdict": {
+    "decision": "no_winner",
+    "winners": [],
+    "disqualified": [],
+    "blockers": [],
+    "warnings": []
+  },
+  "notes": []
+}

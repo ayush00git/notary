@@ -1,0 +1,62 @@
+{
+  "tools": [
+    "list_experiments",
+    "audit_experiment",
+    "contain_experiment",
+    "failure_evidence"
+  ],
+  "evidence": {
+    "3": {
+      "isError": false,
+      "text": "Experiment: \"first_post_prompt_t1s500_mx0q89tr\"\nFeature flag: first_post_prompt_t1s500_mx0q89tr\nConfigured split: {\"write_prompt\":0.5,\"control\":0.5} at 100% rollout\nConversion event: article_published\n\nWhat Flagsmith reports per variant (n = identities, sum = conversions):\n{\n  \"control\": {\n    \"n\": 329,\n    \"sum\": 38,\n    \"sumSquares\": 38\n  },\n  \"write_prompt\": {\n    \"n\": 81,\n    \"sum\": 18,\n    \"sumSquares\": 18\n  }\n}\n\nChecks that failed or warned:\n\n[FAIL] Sample ratio\nExposures do not match the configured split (p = 1.7e-34: write_prompt 81 vs 205 expected, control 329 vs 205 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.\nMeasurements: {\n  \"observed\": {\n    \"control\": 329,\n    \"write_prompt\": 81\n  },\n  \"expectedShares\": {\n    \"write_prompt\": 0.5,\n    \"control\": 0.5\n  },\n  \"total\": 410,\n  \"unexpectedVariants\": [],\n  \"flagsmithPValue\": null,\n  \"expectedCounts\": {\n    \"write_prompt\": 205,\n    \"control\": 205\n  },\n  \"chiSquare\": 150.00975609756097,\n  \"degreesOfFreedom\": 1,\n  \"pValue\": 1.725151664884141e-34,\n  \"threshold\": 0.001,\n  \"zeroShareWithTraffic\": []\n}\n\nFind the cause in the application source and propose a fix.\n\nUser identifiers have been left out. The cause is usually where the application reads the flag, records the exposure or identifies the user.\nA fix is a change to the application that a person reviews and merges; it does not make this result trustworthy, a new audit of new data does.\nThis is from an audit run just now without refreshing Flagsmith's results, saved at /home/user/notary/stats/runs/mcp-reports/audit-3.json.",
+      "structured": {
+        "decision": "blocked",
+        "report_path": "/home/user/notary/stats/runs/mcp-reports/audit-3.json",
+        "report_generated_at": "2026-11-28T18:14:54.132Z",
+        "report_source": "new_audit",
+        "has_failure": true,
+        "failed_checks": [
+          {
+            "id": "srm",
+            "title": "Sample ratio",
+            "status": "fail",
+            "summary": "Exposures do not match the configured split (p = 1.7e-34: write_prompt 81 vs 205 expected, control 329 vs 205 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check."
+          }
+        ],
+        "evidence": "Experiment: \"first_post_prompt_t1s500_mx0q89tr\"\nFeature flag: first_post_prompt_t1s500_mx0q89tr\nConfigured split: {\"write_prompt\":0.5,\"control\":0.5} at 100% rollout\nConversion event: article_published\n\nWhat Flagsmith reports per variant (n = identities, sum = conversions):\n{\n  \"control\": {\n    \"n\": 329,\n    \"sum\": 38,\n    \"sumSquares\": 38\n  },\n  \"write_prompt\": {\n    \"n\": 81,\n    \"sum\": 18,\n    \"sumSquares\": 18\n  }\n}\n\nChecks that failed or warned:\n\n[FAIL] Sample ratio\nExposures do not match the configured split (p = 1.7e-34: write_prompt 81 vs 205 expected, control 329 vs 205 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.\nMeasurements: {\n  \"observed\": {\n    \"control\": 329,\n    \"write_prompt\": 81\n  },\n  \"expectedShares\": {\n    \"write_prompt\": 0.5,\n    \"control\": 0.5\n  },\n  \"total\": 410,\n  \"unexpectedVariants\": [],\n  \"flagsmithPValue\": null,\n  \"expectedCounts\": {\n    \"write_prompt\": 205,\n    \"control\": 205\n  },\n  \"chiSquare\": 150.00975609756097,\n  \"degreesOfFreedom\": 1,\n  \"pValue\": 1.725151664884141e-34,\n  \"threshold\": 0.001,\n  \"zeroShareWithTraffic\": []\n}\n\nFind the cause in the application source and propose a fix."
+      }
+    },
+    "4": {
+      "isError": false,
+      "text": "Experiment: \"first_post_prompt_t2s500_mx0q89tr\"\nFeature flag: first_post_prompt_t2s500_mx0q89tr\nConfigured split: {\"write_prompt\":0.5,\"control\":0.5} at 100% rollout\nConversion event: article_published\n\nWhat Flagsmith reports per variant (n = identities, sum = conversions):\n{\n  \"control\": {\n    \"n\": 230,\n    \"sum\": 10,\n    \"sumSquares\": 10\n  },\n  \"write_prompt\": {\n    \"n\": 339,\n    \"sum\": 29,\n    \"sumSquares\": 29\n  }\n}\n\nChecks that failed or warned:\n\n[FAIL] Reported variants match Flagsmith bucketing\n40 of 600 exposed identities (6.7%) report a variant Flagsmith's bucketing did not give them. 40 of 40 mismatches were counted in \"write_prompt\", so the error favours that arm.\nMeasurements: {\n  \"identities\": 600,\n  \"counts\": {\n    \"ok\": 529,\n    \"mismatch\": 40,\n    \"multi_value\": 31,\n    \"not_enrolled\": 0,\n    \"unknown_variant\": 0,\n    \"no_variant\": 0\n  },\n  \"untrusted\": 40,\n  \"untrustedShare\": 0.06666666666666667,\n  \"failShare\": 0.01,\n  \"mismatchFlow\": {\n    \"write_prompt\": {\n      \"gained\": 40,\n      \"lost\": 0\n    },\n    \"control\": {\n      \"gained\": 0,\n      \"lost\": 40\n    }\n  }\n}\n\n[FAIL] Result holds once untrusted identities are corrected\n\"write_prompt\" on article_published_t2s500_mx0q89tr: Flagsmith reports 91.6% chance to win (inconclusive), but it is 95.8% (winning) when every identity is counted in the variant Flagsmith assigned it.\nMeasurements: {\n  \"comparisons\": [\n    {\n      \"metricId\": 3,\n      \"metric\": \"article_published_t2s500_mx0q89tr\",\n      \"variant\": \"write_prompt\",\n      \"reported\": {\n        \"n\": 339,\n        \"lift\": 0.967551622418879,\n        \"chanceToWin\": 0.9156092001181773,\n        \"verdict\": \"inconclusive\"\n      },\n      \"asAssigned\": {\n        \"n\": 299,\n        \"lift\": 1.6187290969899668,\n        \"chanceToWin\": 0.9580449729203941,\n        \"verdict\": \"winning\"\n      },\n      \"untrustedRemoved\": {\n        \"n\": 299,\n        \"lift\": 1.2307692307692308,\n        \"chanceToWin\": 0.9389806989545781,\n        \"verdict\": \"inconclusive\"\n      },\n      \"verdictChanged\": true\n    }\n  ],\n  \"verdictFlips\": 1\n}\n\n[FAIL] Sample ratio\nExposures do not match the configured split (p = 4.9e-6: write_prompt 339 vs 285 expected, control 230 vs 285 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.\nMeasurements: {\n  \"observed\": {\n    \"write_prompt\": 339,\n    \"control\": 230\n  },\n  \"expectedShares\": {\n    \"write_prompt\": 0.5,\n    \"control\": 0.5\n  },\n  \"total\": 569,\n  \"unexpectedVariants\": [],\n  \"flagsmithPValue\": null,\n  \"expectedCounts\": {\n    \"write_prompt\": 284.5,\n    \"control\": 284.5\n  },\n  \"chiSquare\": 20.8804920913884,\n  \"degreesOfFreedom\": 1,\n  \"pValue\": 0.000004888478610685506,\n  \"threshold\": 0.001,\n  \"zeroShareWithTraffic\": []\n}\n\nFind the cause in the application source and propose a fix.\n\nUser identifiers have been left out. The cause is usually where the application reads the flag, records the exposure or identifies the user.\nA fix is a change to the application that a person reviews and merges; it does not make this result trustworthy, a new audit of new data does.\nThis is from an audit run just now without refreshing Flagsmith's results, saved at /home/user/notary/stats/runs/mcp-reports/audit-4.json.",
+      "structured": {
+        "decision": "blocked",
+        "report_path": "/home/user/notary/stats/runs/mcp-reports/audit-4.json",
+        "report_generated_at": "2026-11-28T18:14:55.161Z",
+        "report_source": "new_audit",
+        "has_failure": true,
+        "failed_checks": [
+          {
+            "id": "assignment",
+            "title": "Reported variants match Flagsmith bucketing",
+            "status": "fail",
+            "summary": "40 of 600 exposed identities (6.7%) report a variant Flagsmith's bucketing did not give them. 40 of 40 mismatches were counted in \"write_prompt\", so the error favours that arm."
+          },
+          {
+            "id": "certified",
+            "title": "Result holds once untrusted identities are corrected",
+            "status": "fail",
+            "summary": "\"write_prompt\" on article_published_t2s500_mx0q89tr: Flagsmith reports 91.6% chance to win (inconclusive), but it is 95.8% (winning) when every identity is counted in the variant Flagsmith assigned it."
+          },
+          {
+            "id": "srm",
+            "title": "Sample ratio",
+            "status": "fail",
+            "summary": "Exposures do not match the configured split (p = 4.9e-6: write_prompt 339 vs 285 expected, control 230 vs 285 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check."
+          }
+        ],
+        "evidence": "Experiment: \"first_post_prompt_t2s500_mx0q89tr\"\nFeature flag: first_post_prompt_t2s500_mx0q89tr\nConfigured split: {\"write_prompt\":0.5,\"control\":0.5} at 100% rollout\nConversion event: article_published\n\nWhat Flagsmith reports per variant (n = identities, sum = conversions):\n{\n  \"control\": {\n    \"n\": 230,\n    \"sum\": 10,\n    \"sumSquares\": 10\n  },\n  \"write_prompt\": {\n    \"n\": 339,\n    \"sum\": 29,\n    \"sumSquares\": 29\n  }\n}\n\nChecks that failed or warned:\n\n[FAIL] Reported variants match Flagsmith bucketing\n40 of 600 exposed identities (6.7%) report a variant Flagsmith's bucketing did not give them. 40 of 40 mismatches were counted in \"write_prompt\", so the error favours that arm.\nMeasurements: {\n  \"identities\": 600,\n  \"counts\": {\n    \"ok\": 529,\n    \"mismatch\": 40,\n    \"multi_value\": 31,\n    \"not_enrolled\": 0,\n    \"unknown_variant\": 0,\n    \"no_variant\": 0\n  },\n  \"untrusted\": 40,\n  \"untrustedShare\": 0.06666666666666667,\n  \"failShare\": 0.01,\n  \"mismatchFlow\": {\n    \"write_prompt\": {\n      \"gained\": 40,\n      \"lost\": 0\n    },\n    \"control\": {\n      \"gained\": 0,\n      \"lost\": 40\n    }\n  }\n}\n\n[FAIL] Result holds once untrusted identities are corrected\n\"write_prompt\" on article_published_t2s500_mx0q89tr: Flagsmith reports 91.6% chance to win (inconclusive), but it is 95.8% (winning) when every identity is counted in the variant Flagsmith assigned it.\nMeasurements: {\n  \"comparisons\": [\n    {\n      \"metricId\": 3,\n      \"metric\": \"article_published_t2s500_mx0q89tr\",\n      \"variant\": \"write_prompt\",\n      \"reported\": {\n        \"n\": 339,\n        \"lift\": 0.967551622418879,\n        \"chanceToWin\": 0.9156092001181773,\n        \"verdict\": \"inconclusive\"\n      },\n      \"asAssigned\": {\n        \"n\": 299,\n        \"lift\": 1.6187290969899668,\n        \"chanceToWin\": 0.9580449729203941,\n        \"verdict\": \"winning\"\n      },\n      \"untrustedRemoved\": {\n        \"n\": 299,\n        \"lift\": 1.2307692307692308,\n        \"chanceToWin\": 0.9389806989545781,\n        \"verdict\": \"inconclusive\"\n      },\n      \"verdictChanged\": true\n    }\n  ],\n  \"verdictFlips\": 1\n}\n\n[FAIL] Sample ratio\nExposures do not match the configured split (p = 4.9e-6: write_prompt 339 vs 285 expected, control 230 vs 285 expected); assignment or exposure logging is broken, so results cannot be trusted. Flagsmith reported no SRM value for this experiment (it returns null in the standard flow), so this is the only check.\nMeasurements: {\n  \"observed\": {\n    \"write_prompt\": 339,\n    \"control\": 230\n  },\n  \"expectedShares\": {\n    \"write_prompt\": 0.5,\n    \"control\": 0.5\n  },\n  \"total\": 569,\n  \"unexpectedVariants\": [],\n  \"flagsmithPValue\": null,\n  \"expectedCounts\": {\n    \"write_prompt\": 284.5,\n    \"control\": 284.5\n  },\n  \"chiSquare\": 20.8804920913884,\n  \"degreesOfFreedom\": 1,\n  \"pValue\": 0.000004888478610685506,\n  \"threshold\": 0.001,\n  \"zeroShareWithTraffic\": []\n}\n\nFind the cause in the application source and propose a fix."
+      }
+    }
+  }
+}

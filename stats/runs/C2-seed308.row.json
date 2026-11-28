@@ -1,0 +1,245 @@
+{
+  "tag": "C2",
+  "seed": 308,
+  "experiment_id": 54,
+  "flag": "first_post_prompt_c2s308_mx0rgn48",
+  "rates": {
+    "control": 0.1,
+    "write_prompt": 0.1
+  },
+  "truth_by_arm": {
+    "write_prompt": {
+      "users": 567,
+      "published": 44,
+      "returned": 211
+    },
+    "control": {
+      "users": 33,
+      "published": 2,
+      "returned": 11
+    }
+  },
+  "user_errors": 0,
+  "conduit_exit": 0,
+  "audit_exit": 1,
+  "decision": "blocked",
+  "winners": [],
+  "blockers": [
+    "Failed: Reported variants match Flagsmith bucketing.",
+    "Failed: Result holds once untrusted identities are corrected.",
+    "Failed: Sample ratio."
+  ],
+  "checks": {
+    "assignment": "fail",
+    "certified": "fail",
+    "srm": "fail",
+    "multiplicity": "skipped",
+    "guardrails": "skipped",
+    "falsewin": "pass"
+  },
+  "reported": {
+    "metricId": 54,
+    "arms": {
+      "control": {
+        "n": 33,
+        "sum": 2,
+        "sumSquares": 2
+      },
+      "write_prompt": {
+        "n": 534,
+        "sum": 35,
+        "sumSquares": 35
+      }
+    },
+    "inference": {
+      "write_prompt": null
+    }
+  },
+  "certified": {
+    "comparisons": [
+      {
+        "metricId": 54,
+        "metric": "article_published_c2s308_mx0rgn48",
+        "variant": "write_prompt",
+        "reported": {
+          "n": 534,
+          "lift": null,
+          "chanceToWin": null,
+          "verdict": "collecting data"
+        },
+        "asAssigned": {
+          "n": 311,
+          "lift": 0.5196636161266388,
+          "chanceToWin": 0.8466935036494679,
+          "verdict": "inconclusive"
+        },
+        "untrustedRemoved": {
+          "n": 311,
+          "lift": null,
+          "chanceToWin": null,
+          "verdict": "collecting data"
+        },
+        "verdictChanged": true
+      }
+    ],
+    "verdictFlips": 1
+  },
+  "assignment": {
+    "identities": 600,
+    "counts": {
+      "ok": 344,
+      "mismatch": 223,
+      "multi_value": 33,
+      "not_enrolled": 0,
+      "unknown_variant": 0,
+      "no_variant": 0
+    },
+    "untrusted": 223,
+    "untrustedShare": 0.37166666666666665,
+    "failShare": 0.01,
+    "mismatchFlow": {
+      "write_prompt": {
+        "gained": 223,
+        "lost": 0
+      },
+      "control": {
+        "gained": 0,
+        "lost": 223
+      }
+    },
+    "sample": [
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_6",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_1",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_2",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_12",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_22",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_13",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_20",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_24",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_28",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      },
+      {
+        "identifier": "cw_c2s308_mx0rgn48_s308_33",
+        "class": "mismatch",
+        "reported": [
+          "write_prompt"
+        ],
+        "recomputed": {
+          "variant": "control",
+          "inExperiment": true
+        }
+      }
+    ]
+  },
+  "srm": {
+    "observed": {
+      "write_prompt": 534,
+      "control": 33
+    },
+    "expectedShares": {
+      "write_prompt": 0.5,
+      "control": 0.5
+    },
+    "total": 567,
+    "unexpectedVariants": [],
+    "flagsmithPValue": null,
+    "expectedCounts": {
+      "write_prompt": 283.5,
+      "control": 283.5
+    },
+    "chiSquare": 442.6825396825397,
+    "degreesOfFreedom": 1,
+    "pValue": 2.8224495210949787e-98,
+    "threshold": 0.001,
+    "zeroShareWithTraffic": []
+  }
+}

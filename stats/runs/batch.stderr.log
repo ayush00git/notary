@@ -1,0 +1,157 @@
+[run] experiment 5 on first_post_prompt_as1_mx0qaycu
+[run] experiment 6 on first_post_prompt_as2_mx0qayct
+server up on port 40097
+server up on port 40541
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":306,"published":32,"returned":110},"control":{"users":294,"published":33,"returned":109}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":307,"published":37,"returned":117},"write_prompt":{"users":293,"published":35,"returned":103}}
+[run] experiment 7 on first_post_prompt_as3_mx0qcl6n
+server up on port 39371
+[run] experiment 8 on first_post_prompt_as4_mx0qcls1
+server up on port 43379
+[run] conduit exited 0; 0 user errors; {"control":{"users":299,"published":36,"returned":115},"write_prompt":{"users":301,"published":23,"returned":96}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":270,"published":28,"returned":108},"write_prompt":{"users":330,"published":23,"returned":114}}
+[run] experiment 9 on first_post_prompt_as5_mx0qeawm
+[run] experiment 10 on first_post_prompt_as6_mx0qeb26
+server up on port 43823
+server up on port 36581
+[run] conduit exited 0; 0 user errors; {"control":{"users":328,"published":30,"returned":124},"write_prompt":{"users":272,"published":30,"returned":106}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":294,"published":33,"returned":107},"control":{"users":306,"published":35,"returned":114}}
+[run] experiment 11 on first_post_prompt_as8_mx0qfzkz
+[run] experiment 12 on first_post_prompt_as7_mx0qfzkx
+server up on port 33107
+server up on port 37773
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":309,"published":28,"returned":97},"control":{"users":291,"published":25,"returned":97}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":319,"published":33,"returned":123},"write_prompt":{"users":281,"published":27,"returned":113}}
+[run] experiment 13 on first_post_prompt_as9_mx0qhlqn
+server up on port 34277
+[run] experiment 14 on first_post_prompt_as10_mx0qhomu
+server up on port 44581
+[run] conduit exited 0; 0 user errors; {"control":{"users":282,"published":23,"returned":110},"write_prompt":{"users":318,"published":22,"returned":114}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":296,"published":29,"returned":111},"write_prompt":{"users":304,"published":34,"returned":113}}
+[run] experiment 15 on first_post_prompt_as11_mx0qj93r
+server up on port 42329
+[run] experiment 16 on first_post_prompt_as12_mx0qjbvj
+server up on port 43327
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":309,"published":37,"returned":139},"control":{"users":291,"published":30,"returned":94}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":278,"published":33,"returned":99},"write_prompt":{"users":322,"published":38,"returned":124}}
+[run] experiment 17 on first_post_prompt_as13_mx0qkwew
+server up on port 34369
+[run] experiment 18 on first_post_prompt_as14_mx0qkyoz
+server up on port 36969
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":278,"published":23,"returned":109},"control":{"users":322,"published":27,"returned":112}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":300,"published":36,"returned":108},"write_prompt":{"users":300,"published":31,"returned":111}}
+[run] experiment 19 on first_post_prompt_as15_mx0qmiqi
+server up on port 40695
+[run] experiment 20 on first_post_prompt_as16_mx0qmk9s
+server up on port 43377
+[run] conduit exited 0; 0 user errors; {"control":{"users":280,"published":32,"returned":114},"write_prompt":{"users":320,"published":39,"returned":119}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":303,"published":18,"returned":102},"write_prompt":{"users":297,"published":33,"returned":114}}
+[run] experiment 21 on first_post_prompt_bs101_mx0qo69c
+server up on port 36807
+[run] experiment 22 on first_post_prompt_bs102_mx0qo85o
+server up on port 40607
+[run] conduit exited 0; 0 user errors; {"control":{"users":287,"published":31,"returned":102},"write_prompt":{"users":313,"published":58,"returned":143}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":284,"published":51,"returned":138},"control":{"users":316,"published":37,"returned":123}}
+[run] experiment 23 on first_post_prompt_bs103_mx0qpsqp
+server up on port 36375
+[run] experiment 24 on first_post_prompt_bs104_mx0qpvrg
+server up on port 39871
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":286,"published":55,"returned":139},"control":{"users":314,"published":37,"returned":122}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":296,"published":37,"returned":119},"control":{"users":304,"published":33,"returned":125}}
+[run] experiment 25 on first_post_prompt_bs105_mx0qrgny
+server up on port 34415
+[run] experiment 26 on first_post_prompt_bs106_mx0qrixm
+server up on port 42345
+[run] conduit exited 0; 0 user errors; {"control":{"users":296,"published":29,"returned":108},"write_prompt":{"users":304,"published":60,"returned":130}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":333,"published":70,"returned":147},"control":{"users":267,"published":28,"returned":88}}
+[run] experiment 27 on first_post_prompt_bs107_mx0qt465
+server up on port 40833
+[run] experiment 28 on first_post_prompt_bs108_mx0qt6xn
+server up on port 43877
+[run] conduit exited 0; 0 user errors; {"control":{"users":296,"published":38,"returned":110},"write_prompt":{"users":304,"published":51,"returned":125}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":306,"published":59,"returned":134},"control":{"users":294,"published":40,"returned":113}}
+[run] experiment 29 on first_post_prompt_bs109_mx0qus9h
+server up on port 46705
+[run] experiment 30 on first_post_prompt_bs110_mx0quvws
+server up on port 37475
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":298,"published":49,"returned":109},"control":{"users":302,"published":30,"returned":115}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":286,"published":24,"returned":111},"write_prompt":{"users":314,"published":40,"returned":116}}
+[run] experiment 31 on first_post_prompt_bs111_mx0qwid9
+server up on port 37189
+[run] experiment 32 on first_post_prompt_bs112_mx0qwlhx
+server up on port 38261
+[run] conduit exited 0; 0 user errors; {"control":{"users":289,"published":29,"returned":118},"write_prompt":{"users":311,"published":47,"returned":118}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":304,"published":56,"returned":134},"control":{"users":296,"published":34,"returned":125}}
+[run] experiment 33 on first_post_prompt_bs113_mx0qy9jt
+server up on port 40745
+[run] experiment 34 on first_post_prompt_bs114_mx0qyaku
+server up on port 34175
+[run] conduit exited 0; 0 user errors; {"control":{"users":285,"published":32,"returned":117},"write_prompt":{"users":315,"published":59,"returned":134}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":295,"published":39,"returned":129},"control":{"users":305,"published":33,"returned":122}}
+[run] experiment 35 on first_post_prompt_bs115_mx0r01yy
+server up on port 34893
+[run] experiment 36 on first_post_prompt_bs116_mx0r03kl
+server up on port 36913
+[run] conduit exited 0; 0 user errors; {"control":{"users":299,"published":33,"returned":102},"write_prompt":{"users":301,"published":56,"returned":130}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":303,"published":48,"returned":130},"control":{"users":297,"published":40,"returned":118}}
+[run] experiment 37 on first_post_prompt_c1s201_mx0r1ui1
+server up on port 37839
+[run] experiment 38 on first_post_prompt_c1s202_mx0r1xec
+server up on port 36523
+[run] conduit exited 0; 0 user errors; {"control":{"users":294,"published":32,"returned":100},"write_prompt":{"users":306,"published":32,"returned":109}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":313,"published":29,"returned":111},"write_prompt":{"users":287,"published":27,"returned":101}}
+[run] experiment 39 on first_post_prompt_c1s203_mx0r3pk4
+server up on port 39479
+[run] experiment 40 on first_post_prompt_c1s204_mx0r3s95
+server up on port 41971
+[run] conduit exited 0; 0 user errors; {"control":{"users":312,"published":35,"returned":110},"write_prompt":{"users":288,"published":31,"returned":92}}
+[run] conduit exited 0; 0 user errors; {"control":{"users":299,"published":28,"returned":108},"write_prompt":{"users":301,"published":33,"returned":115}}
+[run] experiment 41 on first_post_prompt_c1s205_mx0r5i5n
+server up on port 46033
+[run] experiment 42 on first_post_prompt_c1s206_mx0r5l2m
+server up on port 46231
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":288,"published":37,"returned":120},"control":{"users":312,"published":23,"returned":110}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":309,"published":24,"returned":97},"control":{"users":291,"published":30,"returned":102}}
+[run] experiment 43 on first_post_prompt_c1s207_mx0r7dl5
+server up on port 46131
+[run] experiment 44 on first_post_prompt_c1s208_mx0r7ibj
+server up on port 43915
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":286,"published":35,"returned":111},"control":{"users":314,"published":27,"returned":107}}
+[run] experiment 45 on first_post_prompt_c1s209_mx0r95v7
+server up on port 34425
+[run] conduit exited 0; 0 user errors; {"control":{"users":315,"published":32,"returned":117},"write_prompt":{"users":285,"published":20,"returned":99}}
+[run] experiment 46 on first_post_prompt_c1s210_mx0r9ddx
+server up on port 38217
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":327,"published":28,"returned":111},"control":{"users":273,"published":14,"returned":92}}
+[run] experiment 47 on first_post_prompt_c2s301_mx0razke
+server up on port 36547
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":303,"published":32,"returned":108},"control":{"users":297,"published":30,"returned":112}}
+[run] experiment 48 on first_post_prompt_c2s302_mx0rbcfr
+server up on port 41697
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":469,"published":56,"returned":178},"control":{"users":131,"published":1,"returned":43}}
+[run] experiment 49 on first_post_prompt_c2s303_mx0rcq35
+server up on port 44829
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":443,"published":56,"returned":190},"control":{"users":157,"published":5,"returned":43}}
+[run] experiment 50 on first_post_prompt_c2s304_mx0rd44g
+server up on port 45863
+[run] conduit exited 0; 0 user errors; {"control":{"users":153,"published":4,"returned":41},"write_prompt":{"users":447,"published":62,"returned":173}}
+[run] experiment 51 on first_post_prompt_c2s305_mx0reg67
+server up on port 33247
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":583,"published":70,"returned":208},"control":{"users":17,"published":0,"returned":5}}
+[run] experiment 52 on first_post_prompt_c2s306_mx0revau
+server up on port 35499
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":571,"published":57,"returned":201},"control":{"users":29,"published":0,"returned":8}}
+[run] experiment 53 on first_post_prompt_c2s307_mx0rg7rx
+server up on port 43063
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":493,"published":64,"returned":188},"control":{"users":107,"published":0,"returned":38}}
+[run] experiment 54 on first_post_prompt_c2s308_mx0rgn48
+server up on port 35129
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":541,"published":63,"returned":194},"control":{"users":59,"published":2,"returned":16}}
+[run] experiment 55 on first_post_prompt_c2s309_mx0rhygy
+server up on port 34745
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":567,"published":44,"returned":211},"control":{"users":33,"published":2,"returned":11}}
+[run] experiment 56 on first_post_prompt_c2s310_mx0rida4
+server up on port 36927
+{"level":40,"time":1795891687739,"pid":21804,"hostname":"vm","msg":"Failed to post 96 events to the Flagsmith events API (AbortError: This operation was aborted). Keeping them for the next flush."}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":577,"published":55,"returned":202},"control":{"users":23,"published":0,"returned":12}}
+[run] conduit exited 0; 0 user errors; {"write_prompt":{"users":536,"published":61,"returned":215},"control":{"users":64,"published":1,"returned":23}}
