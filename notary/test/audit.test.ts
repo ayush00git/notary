@@ -29,6 +29,7 @@ describe('decideVerdict', () => {
     expect(decideVerdict(['buy_now'], allPass)).toEqual({
       decision: 'certifiable',
       winners: ['buy_now'],
+      disqualified: [],
       blockers: [],
       warnings: [],
     });
@@ -55,6 +56,38 @@ describe('decideVerdict', () => {
 
   it('does not block on a skipped optional check', () => {
     expect(decideVerdict(['buy_now'], [...allPass, check('guardrails', 'skipped')]).decision).toBe('certifiable');
+  });
+
+  it('rules out only the variants a failure concerns, and certifies a clean winner', () => {
+    const breached: CheckResult = { ...check('guardrails', 'fail'), affects: ['ten_off'] };
+    const verdict = decideVerdict(['free_shipping', 'ten_off'], [...allPass, breached]);
+    expect(verdict.decision).toBe('certifiable');
+    expect(verdict.winners).toEqual(['free_shipping']);
+    expect(verdict.disqualified).toEqual([{ variant: 'ten_off', reason: 'Title of guardrails' }]);
+    expect(verdict.blockers).toEqual([]);
+  });
+
+  it('is blocked when every variant Flagsmith calls a winner is ruled out', () => {
+    const breached: CheckResult = { ...check('guardrails', 'fail'), affects: ['ten_off'] };
+    const verdict = decideVerdict(['ten_off'], [...allPass, breached]);
+    expect(verdict.decision).toBe('blocked');
+    expect(verdict.winners).toEqual([]);
+    expect(verdict.blockers).toEqual(['Every variant Flagsmith calls a winner is ruled out: ten_off.']);
+  });
+
+  it('is no_winner when a ruled-out variant was not winning anyway', () => {
+    const breached: CheckResult = { ...check('guardrails', 'fail'), affects: ['ten_off'] };
+    const verdict = decideVerdict([], [...allPass, breached]);
+    expect(verdict.decision).toBe('no_winner');
+    expect(verdict.disqualified).toHaveLength(1);
+  });
+
+  it('still blocks the whole experiment when another check fails as well', () => {
+    const breached: CheckResult = { ...check('guardrails', 'fail'), affects: ['ten_off'] };
+    const checks = [check('assignment', 'pass'), check('certified', 'pass'), check('srm', 'fail'), breached];
+    const verdict = decideVerdict(['free_shipping', 'ten_off'], checks);
+    expect(verdict.decision).toBe('blocked');
+    expect(verdict.blockers).toEqual(['Failed: Title of srm.']);
   });
 
   it('lists warnings without blocking', () => {
@@ -273,7 +306,17 @@ describe('renderReport', () => {
     expect(text).toContain('[PASS] Reported variants match Flagsmith bucketing');
     expect(text).toContain('[SKIP] Guardrails');
     expect(text).toContain('Verdict: CERTIFIABLE');
-    expect(text).toContain('Winner reported by Flagsmith: buy_now');
+    expect(text).toContain('Winner that can be approved: buy_now');
+  });
+
+  it('names the variants that were ruled out and the ones that can still be approved', async () => {
+    const { deps } = world(shoppers({ control: { users: 500, conversions: 50 }, buy_now: { users: 500, conversions: 100 } }));
+    const report = await runAudit(deps, options);
+    report.verdict = { ...report.verdict, disqualified: [{ variant: 'one_click', reason: 'Guardrails' }] };
+    const text = renderReport(report);
+    expect(text).toContain('Verdict: CERTIFIABLE for buy_now: no check failed for it.');
+    expect(text).toContain('Ruled out: one_click (failed: Guardrails).');
+    expect(text).toContain('Winner that can be approved: buy_now');
   });
 
   it('lists the blockers when the result cannot be trusted', async () => {

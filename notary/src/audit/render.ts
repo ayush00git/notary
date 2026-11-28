@@ -12,11 +12,20 @@ const STATUS_LABEL: Record<CheckStatus, string> = {
   skipped: 'SKIP',
 };
 
-const HEADLINE = {
-  certifiable: 'CERTIFIABLE: no check failed. A person can now approve shipping the winner.',
-  blocked: "DON'T SHIP: the result cannot be trusted as it stands.",
-  no_winner: 'NO WINNER: nothing failed, but Flagsmith is not calling any variant a winner.',
-} as const;
+function headline(verdict: AuditReport['verdict'], ruledOut: number): string {
+  switch (verdict.decision) {
+    case 'blocked':
+      return "DON'T SHIP: the result cannot be trusted as it stands.";
+    case 'no_winner':
+      return ruledOut > 0
+        ? 'NO WINNER: Flagsmith is not calling any variant a winner.'
+        : 'NO WINNER: nothing failed, but Flagsmith is not calling any variant a winner.';
+    case 'certifiable':
+      return ruledOut > 0
+        ? `CERTIFIABLE for ${verdict.winners.join(', ')}: no check failed for ${verdict.winners.length === 1 ? 'it' : 'them'}. A person can now approve shipping.`
+        : 'CERTIFIABLE: no check failed. A person can now approve shipping the winner.';
+  }
+}
 
 const percent = (value: number): string => `${(value * 100).toFixed(1)}%`;
 
@@ -61,10 +70,13 @@ export function renderReport(report: AuditReport): string {
     for (const note of report.notes) lines.push(`  - ${note}`);
   }
 
-  lines.push('', `Verdict: ${HEADLINE[verdict.decision]}`);
+  // Reports written before variants could be ruled out one by one have no such list.
+  const disqualified = verdict.disqualified ?? [];
+  lines.push('', `Verdict: ${headline(verdict, disqualified.length)}`);
   for (const blocker of verdict.blockers) lines.push(`  - ${blocker}`);
+  for (const { variant, reason } of disqualified) lines.push(`  - Ruled out: ${variant} (failed: ${reason}).`);
   if (verdict.decision === 'certifiable') {
-    lines.push(`  Winner${verdict.winners.length === 1 ? '' : 's'} reported by Flagsmith: ${verdict.winners.join(', ')}`);
+    lines.push(`  Winner${verdict.winners.length === 1 ? '' : 's'} that can be approved: ${verdict.winners.join(', ')}`);
     if (verdict.warnings.length > 0) {
       lines.push(`  Warnings that an approval must accept: ${verdict.warnings.join(', ')}`);
     }

@@ -26,7 +26,7 @@ export function decideContainment(report: AuditReport, policy: ContainmentPolicy
     throw new Error('The containment limit has to be a percentage between 0 and 100.');
   }
   if (verdict.decision !== 'blocked') {
-    return { action: 'none', reason: 'No check failed.' };
+    return { action: 'none', reason: 'No check blocks this experiment.' };
   }
   const failed = checks.filter((check) => check.status === 'fail');
   // Blocked without a failed check means the audit could not run, which says

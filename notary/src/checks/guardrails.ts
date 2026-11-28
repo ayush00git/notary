@@ -154,5 +154,8 @@ export function guardrailCheck(experiment: ExperimentInfo, results: ReportedResu
     summary = `Flagsmith cannot see ${blind.map(label).join(', ')} (${blind[0]!.blindReason}); Notary's own comparison shows no breach yet.`;
   }
 
-  return { ...base, status, summary, evidence: { breachThreshold: BREACH_THRESHOLD, arms } };
+  const result: CheckResult = { ...base, status, summary, evidence: { breachThreshold: BREACH_THRESHOLD, arms } };
+  // A breach rules out the variants that breached, not the whole experiment.
+  if (breached.length > 0) result.affects = [...new Set(breached.map((a) => a.arm))];
+  return result;
 }

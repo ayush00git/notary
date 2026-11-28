@@ -146,4 +146,9 @@ export interface CheckResult {
   summary: string;
   /** The numbers behind the summary. Must be JSON-serialisable. */
   evidence: Record<string, unknown>;
+  /**
+   * Set when a failure concerns particular variants only, such as a breached
+   * guardrail. Those variants are ruled out; the others are judged as usual.
+   */
+  affects?: VariantKey[];
 }

@@ -196,7 +196,7 @@ function reportWith(overrides: {
       ],
     },
     checks: overrides.checks ?? [check('assignment', 'fail'), check('srm', 'fail')],
-    verdict: { decision: overrides.decision ?? 'blocked', winners: ['buy_now'], blockers: [], warnings: [] },
+    verdict: { decision: overrides.decision ?? 'blocked', winners: ['buy_now'], disqualified: [], blockers: [], warnings: [] },
     notes: [],
   };
 }

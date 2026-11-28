@@ -27,7 +27,7 @@ function reportWith(verdict: Partial<AuditReport['verdict']> = {}): AuditReport 
     primaryMetric: { id: 5, name: 'Purchase', event: 'purchase' },
     reported: { asOf, isFinal: false, metrics: [] },
     checks: [],
-    verdict: { decision: 'certifiable', winners: ['buy_now'], blockers: [], warnings: [], ...verdict },
+    verdict: { decision: 'certifiable', winners: ['buy_now'], disqualified: [], blockers: [], warnings: [], ...verdict },
     notes: [],
   };
 }
@@ -83,6 +83,21 @@ describe('approve', () => {
 
   it('refuses a variant that did not win', () => {
     expect(() => approve(reportWith(), { ...approval, variant: 'control' })).toThrow(/not a winner/);
+  });
+
+  it('refuses a variant the audit ruled out, even if it is listed as a winner', () => {
+    const report = reportWith({
+      winners: ['buy_now', 'one_click'],
+      disqualified: [{ variant: 'one_click', reason: 'Guardrails' }],
+    });
+    expect(() => approve(report, { ...approval, variant: 'one_click' })).toThrow(/ruled out in this audit \(failed: Guardrails\)/);
+    expect(approve(report, approval).variant).toBe('buy_now');
+  });
+
+  it('accepts a report written before variants could be ruled out', () => {
+    const old = reportWith();
+    delete (old.verdict as Partial<AuditReport['verdict']>).disqualified;
+    expect(approve(old, approval).variant).toBe('buy_now');
   });
 
   it('refuses an approval with no name', () => {

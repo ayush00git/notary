@@ -52,6 +52,7 @@ describe('guardrailCheck', () => {
   it('is clear when errors do not rise', () => {
     const check = guardrailCheck(experiment, results(arm(500, 20), arm(500, 19)));
     expect(check.status).toBe('pass');
+    expect(check.affects).toBeUndefined();
     expect(arms(check)[0]!.state).toBe('clear');
     expect(arms(check)[0]!.source).toBe('flagsmith');
   });
@@ -60,6 +61,8 @@ describe('guardrailCheck', () => {
     const check = guardrailCheck(experiment, results(arm(500, 20), arm(500, 45)));
     expect(check.status).toBe('fail');
     expect(arms(check)[0]!.flagsmith!.chanceBadDirection).toBeGreaterThan(0.95);
+    // The failure names the variant it concerns, so only that one is ruled out.
+    expect(check.affects).toEqual(['buy_now']);
   });
 
   it('catches a breach Flagsmith cannot see: zero control errors', () => {

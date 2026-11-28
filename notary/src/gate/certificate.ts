@@ -93,6 +93,12 @@ export function approve(report: AuditReport, approval: Approval): Certificate {
     );
   }
   if (!approval.approvedBy.trim()) throw new Error('An approval needs the name of the person approving.');
+  const ruledOut = (verdict.disqualified ?? []).find((d) => d.variant === approval.variant);
+  if (ruledOut) {
+    throw new Error(
+      `"${approval.variant}" is ruled out in this audit (failed: ${ruledOut.reason}), whatever Flagsmith reports for it.`,
+    );
+  }
   if (!verdict.winners.includes(approval.variant)) {
     throw new Error(
       `"${approval.variant}" is not a winner in this audit. Winners: ${verdict.winners.join(', ') || 'none'}.`,
