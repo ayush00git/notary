@@ -87,15 +87,3 @@ with 10,000 runs per cell.
 | 3 | 4.0% | 5.1% | 5.9% |
 
 More variants and more peeks both raise the risk of a false win.
-
-## What this does and doesn't prove
-
-- **The users are synthetic.** The ground truth is known exactly, but the behaviour
-  is modelled, not real.
-- **The bugs were written by the tester,** knowing what Notary checks for. Bugs
-  outside its checks would get through. One example is losing exposures equally in
-  both arms.
-- **16 runs per clean scenario is a small sample.** It is good enough to show the
-  pattern but not to pin down exact rates.
-- **Not exercised:** the AI diagnose agent, rollout containment, approve/ship,
-  guardrail metrics and multi-variant experiments.
