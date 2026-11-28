@@ -4,6 +4,7 @@ import flagsmith from '@flagsmith/flagsmith';
 import { FlagsmithProvider } from '@flagsmith/flagsmith/react';
 import { App } from './App';
 import { loadSession } from './session';
+import './styles.css';
 
 const API = import.meta.env.VITE_FLAGSMITH_API ?? 'http://localhost:8000/api/v1/';
 const EVENTS = import.meta.env.VITE_FLAGSMITH_EVENTS ?? 'http://localhost:8000/api/';

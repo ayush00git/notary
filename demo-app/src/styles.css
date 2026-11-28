@@ -1,0 +1,400 @@
+/* Camp Store: one monochrome theme, light by default and dark when the system asks for it. */
+
+:root {
+  --bg: #f6f6f5;
+  --surface: #ffffff;
+  --panel: #ececea;
+  --line: #e2e2df;
+  --ink: #0b0b0b;
+  --muted: #6d6d6a;
+  --faint: #9a9a96;
+  --on-ink: #ffffff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 12px 32px rgb(0 0 0 / 6%);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0b;
+    --surface: #141414;
+    --panel: #1c1c1c;
+    --line: #2a2a2a;
+    --ink: #f4f4f2;
+    --muted: #a3a3a0;
+    --faint: #6f6f6c;
+    --on-ink: #0b0b0b;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 32px rgb(0 0 0 / 40%);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(16px, 5vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  flex: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.topbar-meta b {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cart-count {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Main area */
+
+.stage {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 64px) clamp(16px, 5vw, 48px);
+}
+
+.steps {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 clamp(20px, 4vw, 36px);
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.steps li + li::before {
+  content: '';
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: var(--line);
+}
+
+.steps .current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+/* Product */
+
+.product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.product-art {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: var(--panel);
+}
+
+.product-art svg {
+  width: min(100%, 300px);
+  height: auto;
+}
+
+.product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(24px, 4vw, 44px);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: clamp(26px, 4vw, 36px);
+}
+
+h2 {
+  font-size: 22px;
+}
+
+.price {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+}
+
+.facts {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.facts span:first-child {
+  color: var(--muted);
+}
+
+/* Buttons and fields */
+
+button {
+  appearance: none;
+  padding: 13px 22px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.86;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+button.wide {
+  width: 100%;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Cart bar under the product */
+
+.cart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 16px 20px 16px 24px;
+}
+
+.cart-bar p {
+  margin: 0;
+}
+
+.cart-bar small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Narrow single-column cards: sign in, review, done */
+
+.narrow {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 40px);
+  display: grid;
+  gap: 18px;
+}
+
+.summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.summary li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary li:last-child {
+  border-bottom: 0;
+  font-weight: 650;
+}
+
+.summary .sub {
+  color: var(--muted);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.badge.hollow {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+/* Footer */
+
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: 8px 28px;
+  flex-wrap: wrap;
+  padding: 22px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+@media (max-width: 720px) {
+  .product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-art {
+    padding: 20px;
+  }
+
+  .product-art svg {
+    width: min(60%, 220px);
+  }
+
+  .cart-bar {
+    padding: 16px 20px;
+  }
+
+  .cart-bar button {
+    width: 100%;
+  }
+
+  /* The id alone says who is signed in; it is cut short rather than wrapped. */
+  .topbar-meta .signed-in-label {
+    display: none;
+  }
+
+  .topbar-meta b {
+    display: block;
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
