@@ -13,6 +13,7 @@
     "schema": "src/prisma/schema.prisma"
   },
   "dependencies": {
+    "@flagsmith/nodejs": "^9.5.0",
     "@ngneat/falso": "^7.1.1",
     "@prisma/client": "^4.16.1",
     "axios": "^1.0.0",

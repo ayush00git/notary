@@ -13,6 +13,7 @@ import {
   unfavoriteArticle,
   updateArticle,
 } from './article.service';
+import { recordArticlePublished } from '../../experiments/first-post-prompt';
 
 const router = Router();
 
@@ -71,6 +72,7 @@ router.get(
 router.post('/articles', auth.required, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const article = await createArticle(req.body.article, req.auth?.user?.id);
+    recordArticlePublished(article.author.username);
     res.status(201).json({ article });
   } catch (error) {
     next(error);

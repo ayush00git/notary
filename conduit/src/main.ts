@@ -3,6 +3,7 @@ import cors from 'cors';
 import * as bodyParser from 'body-parser';
 import routes from './app/routes/routes';
 import HttpException from './app/models/http-exception.model';
+import { closeExperiments } from './app/experiments/first-post-prompt';
 
 const app = express();
 
@@ -52,6 +53,16 @@ app.use(
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.info(`server up on port ${PORT}`);
+});
+
+// Flush buffered Flagsmith events before exiting, so no exposure or
+// conversion is lost on a deploy or restart.
+process.on('SIGTERM', () => {
+  server.close(() => {
+    closeExperiments()
+      .catch((error) => console.error('flushing Flagsmith events failed', error))
+      .finally(() => process.exit(0));
+  });
 });

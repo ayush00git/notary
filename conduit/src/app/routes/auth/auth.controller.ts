@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import auth from './auth';
 import { createUser, getCurrentUser, login, updateUser } from './auth.service';
+import { firstPostPromptFor } from '../../experiments/first-post-prompt';
 
 const router = Router();
 
@@ -45,7 +46,10 @@ router.post('/users/login', async (req: Request, res: Response, next: NextFuncti
 router.get('/user', auth.required, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await getCurrentUser(req.auth?.user?.id);
-    res.json({ user });
+    // The client loads the current user to render the home page, which is
+    // where the first-post card appears, so this is the exposure point.
+    const firstPostPrompt = await firstPostPromptFor(user.username);
+    res.json({ user, onboarding: { firstPostPrompt } });
   } catch (error) {
     next(error);
   }
