@@ -180,11 +180,42 @@ Flagsmith calls "Buy now" a loser by chance at this sample size.
 
 ## The whole story in one script
 
-`./demo.sh all` at the repository root runs the complete demo in stages: the false win,
-the audit and containment, the agent's diagnosis and fix, a re-run on the fixed store, and
-a second experiment with a button that really is better, which ends "CERTIFIABLE". It
-takes about 12 minutes and needs `ANTHROPIC_API_KEY` in `.env` for the diagnosis. Run
+`./demo.sh all` at the repository root runs the complete demo in stages:
+
+1. **The store, as it is.** The false win, the audit, containment, and the agent's
+   diagnosis. Before the fix is offered, Notary type-checks it and sends a fresh set of
+   shoppers through a patched copy of the store, then audits that run.
+2. **The store, fixed.** A button that really is better, which ends "CERTIFIABLE".
+3. **The offers service** (`demo-offers/`), a server-side app with three offers and a
+   different bug: it counts control shoppers only once they reach checkout. Reported
+   variants are all correct, so it is the sample-ratio check that catches it.
+4. **The offers service, fixed.** Both offers win on purchases, but one breaks payments.
+   Flagsmith shows nothing for that; Notary rules that offer out and certifies the other.
+
+It takes about 13 minutes and needs `ANTHROPIC_API_KEY` in `.env` for the diagnosis. Run
 `./demo.sh` with no argument to see the stages, and `./demo.sh reset` afterwards.
+
+## Use Notary from an AI agent
+
+Notary is also an MCP server, so an agent such as Claude Code or Cursor can ask whether an
+experiment can be trusted. Add this to the agent's MCP configuration, with the paths
+relative to the repository root (or absolute):
+
+```json
+{
+  "mcpServers": {
+    "notary": {
+      "command": "node",
+      "args": ["--env-file=infra/flagsmith.env", "notary/src/mcp/server.ts"]
+    }
+  }
+}
+```
+
+It offers four tools: `list_experiments`, `audit_experiment`, `contain_experiment` (lowers
+a failing experiment's rollout to a limit you give) and `failure_evidence` (what the
+failed checks measured, without user identifiers). There is no tool to approve or ship:
+that stays with a person at a terminal.
 
 ## Things to know
 

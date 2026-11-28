@@ -95,6 +95,8 @@ prepare() {
   fi
   [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "$STORE_URL/")" == 200 ]] || fail "the store did not start; see demo-app/runs/dev.log"
   : > "$STATE"
+  # Fixes left by an earlier run must not be applied to this one.
+  rm -f "$OUT"/fix.* "$OUT"/offers-fix.*
   echo "Flagsmith and the store are up. Outputs go to notary/reports/demo/."
 }
 
@@ -131,7 +133,7 @@ act1() {
   # difference Flagsmith still names a winner by chance in about 1 run in 80.
   diagnose reports/demo/act1-audit.json --repo "$STORE/src" --app "$STORE" \
       --check "npx tsc --noEmit" --rerun "node scripts/rerun.mjs" \
-      --out reports/demo/fix --branch "$branch"
+      --attempts 3 --out reports/demo/fix --branch "$branch"
   remember FIX_BRANCH "$branch"
   review_fix "$branch"
 }
@@ -181,7 +183,7 @@ act3() {
   local branch="notary/fix-experiment-$EXPERIMENT"
   diagnose reports/demo/act3-audit.json --repo "$OFFERS/src" --app "$OFFERS" \
       --check "npx tsc --noEmit" --rerun "node scripts/run.mjs --users $OFFER_SHOPPERS --seed $SEED" \
-      --out reports/demo/offers-fix --branch "$branch"
+      --attempts 3 --out reports/demo/offers-fix --branch "$branch"
   remember OFFERS_FIX_BRANCH "$branch"
   review_fix "$branch"
 }
