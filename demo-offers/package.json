@@ -1,0 +1,24 @@
+{
+  "name": "camp-store-offers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Camp Store offers service: decides which checkout offer a shopper sees, behind a three-arm Flagsmith experiment.",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "setup": "node scripts/setup.mjs",
+    "traffic": "node scripts/traffic.mjs",
+    "demo": "node scripts/run.mjs"
+  },
+  "dependencies": {
+    "@flagsmith/nodejs": "^9.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
