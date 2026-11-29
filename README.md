@@ -2,66 +2,108 @@
 
 **Your Flagsmith A/B test says a variant won. Notary checks whether you can believe it, before you ship.**
 
-Built for [Toggle Wars](https://wemakedevs.org), the Flagsmith Experimentation Hackathon — Track 02, AI Agents and Feature Flags.
+<table>
+<tr>
+<td width="50%"><img src="docs/images/flagsmith-says-97.jpg" alt="Flagsmith's experiment page: 97% Winner Probability Confirmed"></td>
+<td width="50%"><img src="docs/images/notary-says-dont-ship.jpg" alt="Notary's audit of the same experiment: sample ratio FAIL, verdict DON'T SHIP"></td>
+</tr>
+<tr>
+<td><sub><b>Flagsmith:</b> “97% winner, consider rolling it out to all users.”</sub></td>
+<td><sub><b>Notary, same experiment:</b> the split came out 103 vs 290 instead of 50/50, so <b>don't ship</b>.</sub></td>
+</tr>
+</table>
+
+<sub>The same experiment, run on <a href="#tested-on-a-real-app">RealWorld Conduit</a> with a realistic tracking bug. Both versions really convert at 10%.</sub>
+
+Built for [Toggle Wars](https://wemakedevs.org), the Flagsmith Experimentation Hackathon: Track 02, AI Agents and Feature Flags.
 
 ---
 
 ## The problem
 
-Flagsmith runs your experiment and reports a winner. But it trusts whatever your app tells it about who saw which variant. One instrumentation bug — a flag read before it loaded, an exposure logged at the wrong moment — and Flagsmith will confidently crown a winner that isn't real. Ship it, and you've rolled a worse experience out to everyone on the strength of a number nobody checked.
+Flagsmith runs your experiment and reports a winner, but it trusts whatever your app tells it about who saw which variant. One instrumentation bug, like a flag read before it loaded or an exposure logged at the wrong moment, and Flagsmith confidently crowns a winner that isn't real.
 
 Notary is the check between **"Flagsmith says B won"** and **"ship B to everyone."**
 
-## What it does
+## How it works
 
-Given a running experiment, Notary:
+Notary recomputes the result from Flagsmith's own data, then runs it through a set of checks. These five frames show one audit of the demo storefront (experiment 59), where Flagsmith reported a 99.5% win:
 
-1. **Recomputes the truth.** It asks Flagsmith's own bucketing which variant each identity was really assigned, rebuilds the results from the raw event rows, and compares them with what Flagsmith reported.
-2. **Runs a battery of checks** — reported-vs-assigned variants, the result recomputed on corrected data, sample ratio, multiple-comparisons correction, guardrail metrics Flagsmith is blind to, and a false-win-rate simulation.
-3. **Gives one verdict:** `CERTIFIABLE`, `DON'T SHIP`, or `NO WINNER`.
-4. **Contains the damage.** If the result can't be trusted, it lowers the experiment's rollout (never raises it, never pauses) so fewer users get an unproven variant while someone looks.
-5. **Finds the cause.** An AI agent reads the application's source, locates the bug from the audit evidence, and proposes the smallest fix — on a branch, for a human to review. Before offering a fix it tries it: it type-checks the patched app and runs a fresh experiment through a throwaway copy, and only keeps a fix that makes the audit pass.
-6. **Leaves the decision to a person.** Approving and shipping a winner happen only when a human types the approval at a terminal. Notary cannot ship anything by itself.
+| | |
+|---|---|
+| <img src="docs/images/step1-read.jpg" alt="Read the raw events"> | <img src="docs/images/step2-rebucket.jpg" alt="Re-bucket every shopper"> |
+| **1. Read** the raw exposure and conversion events straight from Flagsmith's database. | **2. Re-bucket** every identity with Flagsmith's own hashing. Here 71 of 600 shoppers were reported in the wrong variant. |
+| <img src="docs/images/step3-rebuild.jpg" alt="Rebuild the result"> | <img src="docs/images/step4-test.jpg" alt="Re-run Flagsmith's test"> |
+| **3. Rebuild** each variant's conversion rate from where Flagsmith actually put people. | **4. Re-run Flagsmith's test** on the corrected data. Its 99.5% falls to 67.8%. |
+| <img src="docs/images/step5-split.jpg" alt="Check the split"> | <img src="docs/images/verdict.jpg" alt="Verdict: don't ship"> |
+| **5. Check the split.** 364/236 on a 50/50 test has p = 1.7×10⁻⁷. | **Verdict.** Any failed check blocks the result. |
+
+The full set of checks:
+- reported vs. assigned variants
+- the result recomputed on corrected data
+- sample ratio
+- correction for multiple comparisons
+- guardrail metrics Flagsmith doesn't look at
+- a false-win-rate simulation
+
+Every audit ends in one verdict: `CERTIFIABLE`, `DON'T SHIP` or `NO WINNER`.
+
+When a result can't be trusted, Notary does three more things:
+
+- **Contains the damage.** It lowers the experiment's rollout, so fewer users get an unproven variant. It never raises the rollout and never pauses the experiment.
+- **Finds the cause.** An AI agent reads your app's source, using the audit's evidence, and drafts the smallest fix on a branch.
+  - It type-checks the patched app first.
+  - Then it runs a fresh experiment on a throwaway copy, and keeps the fix only if the new audit passes.
+- **Leaves the decision to a person.** Approving and shipping a winner only happen when a human types the approval at a terminal. Notary can't ship anything on its own.
+
+## Tested on a real app
+
+The [RealWorld "Conduit"](https://github.com/gothinkster/node-express-realworld-example-app) blogging API was given a Flagsmith experiment: does a "write your first article" card make new users publish? Each run sends 600 synthetic users through the real API. These runs are from 2026-11-29:
+
+| Run | Flagsmith says | Notary says |
+|---|---|---|
+| Card really works (10% → 18%) | 98.7% winner | **CERTIFIABLE**: every check passes |
+| Bug: exposure logged at login; both versions equal | 97.1% winner | **DON'T SHIP**: split 103 vs 290, p = 4.0×10⁻²¹ |
+| Same bug, one-line fix | 90.2%, inconclusive | **NO WINNER**, which is the truth |
+
+Across 110 paired audits on Conduit, Notary blocked all 40 buggy experiments and wrongly blocked none of the 64 correct ones.
+
+This testing used the improved checks from [PR #2](https://github.com/ayush00git/notary/pull/2). The harness is on the `cloud/stats-run` branch, and the benchmark data is on `cloud/notary-improvements`.
 
 ## How Flagsmith is used
 
-Flagsmith is the heart of this, not a backdrop:
+Flagsmith is the subject of every check:
 
-- **Experiments (beta)** are the subject. Notary reads them through the **admin API** — the experiment, its split, its metrics, and the on-demand results.
-- **Bucketing** is recomputed with the **Flagsmith Node SDK's** own local evaluation engine, so Notary's idea of who-got-what is Flagsmith's, not a reimplementation.
-- **Raw events** (`$flag_exposure` and conversions) are read from Flagsmith's Postgres to rebuild the results from scratch.
-- **Containment** lowers an experiment's rollout through the admin API; **shipping** completes the experiment with the approved variant.
-- **The MCP server** exposes all of this to any AI agent (see below).
-
-Everything points back at Flagsmith; Notary adds the layer of doubt that experimentation needs before a human acts on a result.
+- **Experiments (beta):** Notary reads the experiment, its split, its metrics and the on-demand results through the **admin API**.
+- **Bucketing:** Notary recomputes who got what with the **Flagsmith Node SDK's** own local evaluation engine, so the assignments are Flagsmith's own, not a reimplementation.
+- **Raw events:** `$flag_exposure` and conversion rows come from Flagsmith's Postgres, so the results can be rebuilt from scratch.
+- **Containment and shipping** go through the admin API. Containment lowers the rollout; shipping completes the experiment with the approved variant.
+- **MCP:** the MCP server makes all of this available to any AI agent.
 
 ## Quickstart
 
-You need Docker, Node 24+, and `jq`.
+You need Docker, Node 24+ and `jq`.
 
 ```bash
-# 1. Bring up a local Flagsmith and seed it
+# 1. A local Flagsmith, seeded
 cd infra
 docker compose -p flagsmith up -d
-./bootstrap.sh          # creates the org, project, environments, keys → infra/flagsmith.env
+./bootstrap.sh            # org, project, environments, keys → infra/flagsmith.env
 
 # 2. Install
-cd ../notary     && npm install
-cd ../demo-app   && npm install
-cd ../demo-offers && npm install
+cd ../notary && npm install
 
-# 3. Audit an experiment
-cd ../notary
-source ../infra/flagsmith.env
+# 3. Audit an experiment (its numeric id)
+set -a; source ../infra/flagsmith.env; set +a
 node src/cli.ts audit <experiment id>
 ```
 
-The audit prints what Flagsmith reports, every check, and the verdict. Its exit code is `0` certifiable, `1` don't ship, `2` no winner.
+The audit's exit code is `0` for certifiable, `1` for don't ship and `2` for no winner.
 
 ```
-notary audit <id>                         check an experiment
-notary guard <id> --contain-to <pct>      audit, and lower the rollout if it fails
-notary diagnose <report> --repo <dir>     find the cause and draft a fix
+notary audit <id>                                     check an experiment
+notary guard <id> --contain-to <pct>                  audit, and lower the rollout if it fails
+notary diagnose <report> --repo <dir>                 find the cause and draft a fix
 notary approve <report> --variant <key> --by <name>   a person signs off (terminal only)
 notary ship <certificate> --report <report>           complete the experiment
 ```
@@ -69,23 +111,28 @@ notary ship <certificate> --report <report>           complete the experiment
 ## See it end to end
 
 ```bash
-./demo.sh all
+cd demo-app && npm install && cd ../demo-offers && npm install && cd ..
+./demo.sh all       # about 13 minutes
 ```
 
-This runs the whole story on two demo apps in about 13 minutes:
+The demo runs on two apps:
 
-- **A storefront** (`demo-app/`, React) with a planted tracking bug. Flagsmith calls a tied button a 99% winner; Notary blocks it, cuts the rollout, and the agent fixes the one bad line. A re-run on the fixed store comes back inconclusive — correctly. Then a genuinely better button is certified.
-- **An offers service** (`demo-offers/`, Node) with a *different* bug and a three-way test with a guardrail. Here the reported variants are all correct, so a different check catches it. One offer really wins; another sells more but quietly breaks payments, and Notary rules just that one out while certifying the other.
+- **A storefront** (`demo-app/`, React) with a planted tracking bug.
+  - Flagsmith calls a tied button a 99% winner.
+  - Notary blocks it and cuts the rollout, and the agent fixes the one bad line.
+  - A re-run on the fixed store comes back inconclusive, which is correct.
+  - Then a genuinely better button is certified.
+- **An offers service** (`demo-offers/`, Node) with a different bug and a three-way test with a guardrail.
+  - One offer really wins.
+  - Another sells more but breaks payments, and Notary rules out just that one.
 
-Two steps are always a person's and the script never does them: merging a fix and approving a winner. Run `./demo.sh` with no argument to see the stages, and [`exp.md`](exp.md) for a hands-on walkthrough.
+The script never merges a fix or approves a winner; those are left to a person. Run `./demo.sh` with no argument to list the stages, or see [`exp.md`](exp.md) for a hands-on walkthrough.
 
 ## Tested on a real app
 
 Beyond the demo apps, Notary was tested against the open-source RealWorld "Conduit" app across 56 experiments. It caught every planted instrumentation bug, including 10 runs where Flagsmith reported a 97–99.9% false winner, and never blocked a correctly instrumented experiment. The weaknesses found are written up too. See [`REAL_APP_TEST.md`](REAL_APP_TEST.md).
 
 ## Use it from an AI agent (MCP)
-
-Notary is also an MCP server, so an agent like Claude Code or Cursor can ask whether an experiment can be trusted:
 
 ```json
 {
@@ -98,34 +145,28 @@ Notary is also an MCP server, so an agent like Claude Code or Cursor can ask whe
 }
 ```
 
-Four tools: `list_experiments`, `audit_experiment`, `contain_experiment`, `failure_evidence`. There is deliberately **no** tool to approve, ship, or raise a rollout — those stay with a person.
+It has four tools: `list_experiments`, `audit_experiment`, `contain_experiment` and `failure_evidence`. On purpose, there is **no** tool to approve, ship or raise a rollout; those stay with a person.
 
 ## Layout
 
 ```
-notary/       the tool: checks, audit, verdict, containment, the agent, the gate, the MCP server
-demo-app/     a React storefront with a planted exposure bug
-demo-offers/  a Node offers service with a different bug, three arms, and a guardrail
-infra/        docker-compose + a bootstrap script for a local Flagsmith
+notary/       checks, audit, verdict, containment, the agent, the approval gate, the MCP server
+demo-app/     React storefront with a planted exposure bug
+demo-offers/  Node offers service: a different bug, three arms, a guardrail
+infra/        docker-compose and a bootstrap script for a local Flagsmith
 demo.sh       the end-to-end demo
 exp.md        a step-by-step walkthrough
 ```
 
-Written in TypeScript, run directly on Node 24. `cd notary && npm test` runs the suite.
+It's TypeScript, run directly on Node 24. Run the tests with `cd notary && npm test`.
 
-## What it doesn't do
+## Limits
 
-- It reads raw event rows, so it needs a **self-hosted** Flagsmith; Flagsmith Cloud exposes only totals.
-- A **completed** experiment can't be audited — Flagsmith removes its rollout, so assignments can't be recomputed.
-- The agent is a drafting aid, checked against reality but not infallible; a human reviews every fix.
-- The approval is a recorded sign-off, not a cryptographic signature.
-
-Known rough edges are tracked honestly as the project grows.
+- **Self-hosted Flagsmith only.** Notary reads raw event rows, and Flagsmith Cloud only exposes totals.
+- **No completed experiments.** Flagsmith removes a completed experiment's rollout, so assignments can't be recomputed.
+- **The agent drafts; a person decides.** Every fix is checked against a fresh run, but a human still reviews it.
+- **The approval is a recorded sign-off,** not a cryptographic signature.
 
 ## License
 
-[Apache License 2.0](LICENSE).
-
----
-
-Built with Flagsmith, the Flagsmith Node SDK, the Anthropic API, and the Model Context Protocol.
+[Apache License 2.0](LICENSE)
