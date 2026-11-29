@@ -50,8 +50,11 @@ export interface AssignmentCheckOutput {
   /** Every untrusted identity. */
   excluded: Set<string>;
   /**
-   * Mismatched identities and the variant Flagsmith assigned them, for counting
-   * them where they belong instead of where they reported.
+   * Identities to count in the variant Flagsmith assigned them instead of where
+   * they reported: every mismatch, and every enrolled identity that reported
+   * several variants. Flagsmith drops the latter from its results; leaving them
+   * out of the "as assigned" rebuild too would keep any selection that the drop
+   * makes (a bug can put converters there disproportionately).
    */
   reassigned: Map<string, VariantKey>;
 }
@@ -60,7 +63,10 @@ const DEFAULT_CONCURRENCY = 8;
 const DEFAULT_FAIL_SHARE = 0.01;
 const SAMPLE_SIZE = 10;
 
-/** Classes that make an identity untrusted. multi_value is not one: Flagsmith already quarantines those. */
+/**
+ * Classes that make an identity untrusted. multi_value is not one: Flagsmith already
+ * leaves those out of its results, and the quarantine check judges whether that is safe.
+ */
 const UNTRUSTED: ReadonlySet<IdentityClass> = new Set(['mismatch', 'not_enrolled', 'unknown_variant', 'no_variant']);
 
 interface IdentityExposures {
@@ -124,6 +130,11 @@ async function verdictFor(
   resolver: VariantResolver,
 ): Promise<IdentityVerdict> {
   const early = classifyReported(entry, experiment);
+  if (early === 'multi_value') {
+    // Still resolved: its assignment is where the "as assigned" rebuild counts it.
+    const recomputed = await resolver.resolve(entry.identifier, entry.firstTraits);
+    return { identifier: entry.identifier, class: early, reported: entry.reported, recomputed };
+  }
   if (early) return { identifier: entry.identifier, class: early, reported: entry.reported };
   const recomputed = await resolver.resolve(entry.identifier, entry.firstTraits);
   const reported = entry.reported[0] as VariantKey;
@@ -189,7 +200,9 @@ function buildResult(verdicts: IdentityVerdict[], failShare: number): CheckResul
   const summary =
     untrusted.length === 0
       ? `All ${verdicts.length} exposed identities saw the variant Flagsmith assigns them` +
-        (counts.multi_value > 0 ? ` (${counts.multi_value} reported several variants and are already quarantined by Flagsmith).` : '.')
+        (counts.multi_value > 0
+          ? ` (${counts.multi_value} reported several variants: Flagsmith leaves them out of its results, and the "as assigned" rebuild counts them in the variant they were assigned).`
+          : '.')
       : `${untrusted.length} of ${verdicts.length} exposed identities (${percent(share)}) report a variant ` +
         `Flagsmith's bucketing did not give them.` +
         skewSentence(flow, counts.mismatch);
@@ -226,7 +239,11 @@ export async function assignmentCheck(input: AssignmentCheckInput): Promise<Assi
   const excluded = new Set(verdictList.filter((v) => UNTRUSTED.has(v.class)).map((v) => v.identifier));
   const reassigned = new Map<string, VariantKey>();
   for (const verdict of verdictList) {
-    if (verdict.class === 'mismatch' && verdict.recomputed) reassigned.set(verdict.identifier, verdict.recomputed.variant);
+    if (!verdict.recomputed) continue;
+    if (verdict.class === 'mismatch') reassigned.set(verdict.identifier, verdict.recomputed.variant);
+    if (verdict.class === 'multi_value' && verdict.recomputed.inExperiment) {
+      reassigned.set(verdict.identifier, verdict.recomputed.variant);
+    }
   }
   return { result: buildResult(verdictList, failShare), verdicts, excluded, reassigned };
 }

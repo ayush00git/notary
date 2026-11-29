@@ -1,0 +1,72 @@
+{
+  "IDENTITIES_PER_ARM": 300,
+  "BASE_RATE": 0.1,
+  "SIMULATIONS": 10000,
+  "SEED": 1,
+  "threshold": 0.95,
+  "rows": [
+    {
+      "treatmentArms": 1,
+      "looks": 1,
+      "falseWinRate": 0.014,
+      "se": 0.0011749042514179614,
+      "falseWins": 140
+    },
+    {
+      "treatmentArms": 1,
+      "looks": 5,
+      "falseWinRate": 0.0174,
+      "se": 0.001307564147566,
+      "falseWins": 174
+    },
+    {
+      "treatmentArms": 1,
+      "looks": 10,
+      "falseWinRate": 0.0245,
+      "se": 0.0015459543977750442,
+      "falseWins": 245
+    },
+    {
+      "treatmentArms": 2,
+      "looks": 1,
+      "falseWinRate": 0.0272,
+      "se": 0.0016266579234737709,
+      "falseWins": 272
+    },
+    {
+      "treatmentArms": 2,
+      "looks": 5,
+      "falseWinRate": 0.0365,
+      "se": 0.001875306641592249,
+      "falseWins": 365
+    },
+    {
+      "treatmentArms": 2,
+      "looks": 10,
+      "falseWinRate": 0.0459,
+      "se": 0.0020926822501278115,
+      "falseWins": 459
+    },
+    {
+      "treatmentArms": 3,
+      "looks": 1,
+      "falseWinRate": 0.0404,
+      "se": 0.0019689550528135475,
+      "falseWins": 404
+    },
+    {
+      "treatmentArms": 3,
+      "looks": 5,
+      "falseWinRate": 0.0509,
+      "se": 0.0021979351673786923,
+      "falseWins": 509
+    },
+    {
+      "treatmentArms": 3,
+      "looks": 10,
+      "falseWinRate": 0.0587,
+      "se": 0.0023506235342989315,
+      "falseWins": 587
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+<title>Notary Old vs New</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>/*CSS*/</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Notary · main vs cloud/notary-improvements · same experiments, both versions</div>
+    <h1>Notary, before and after the fixes</h1>
+    <p class="lede">Every experiment here was audited by both versions on identical Flagsmith data. There are <span id="t-orig"></span> experiments from the first benchmark, re-audited without refreshing results, and <span id="t-fresh"></span> fresh experiments run after the changes. That makes <span id="t-total"></span> paired audits in all. Re-audited by the old version, the first benchmark’s experiments reproduced their original verdicts, check results and corrected figures in <span id="t-repro"></span>.</p>
+  </header>
+
+  <section aria-labelledby="h-score">
+    <h2 id="h-score">Scoreboard</h2>
+    <div class="panel chart" id="score"></div>
+    <p class="takeaway" id="tk-score"></p>
+  </section>
+
+  <section aria-labelledby="h-bias">
+    <h2 id="h-bias">Fix 1: the corrected figure no longer leans toward the variant</h2>
+    <div class="panel chart" id="bias"></div>
+    <p class="takeaway" id="tk-bias"></p>
+  </section>
+
+  <section aria-labelledby="h-numbers">
+    <h2 id="h-numbers">The numbers, by data set</h2>
+    <div class="panel"><div class="tablewrap"><table id="score-tbl"></table></div></div>
+  </section>
+
+  <section aria-labelledby="h-same">
+    <h2 id="h-same">What didn’t change</h2>
+    <div class="notes">
+      <div class="note"><h3>Ship or don’t-ship decisions</h3><p id="n-decisions"></p></div>
+      <div class="note"><h3>The wrong-event bug still rests on one check</h3><p id="n-c1"></p></div>
+      <div class="note"><h3>A warning is not a block</h3><p id="n-frag"></p></div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Every experiment where the two versions differ</summary>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </details>
+
+  <footer>
+    <span>Old = <span class="mono">origin/main</span>. New = <span class="mono">cloud/notary-improvements</span>, which adds: multi-variant identities counted at their assignment in the corrected rebuild, a quarantine check and a fragility check.</span>
+    <span><b>Run log.</b> Fresh experiments 61–107 and 112–116 are in the data. Flagsmith’s HTTP server stopped responding at 21:01 UTC while two fallback-bug runs were going at once. Those runs’ experiments (108–111) never finished and are left out, and Flagsmith was restarted. The 5 fallback-bug seeds that didn’t complete (326–330) were re-run one at a time as experiments 112–116, so under lighter load than the other fallback-bug runs. During the overload the app’s background flag fetch failed 3,937 times, against none in the re-runs. So in runs 103–107 users kept the fallback even when they came back, and almost nobody reported two variants, which left the quarantine check little to test. In 6 runs the SDK re-sent events after a client-side timeout, which left duplicate rows. In every run the set of users who published matches the traffic ledger exactly, so the yes/no metric is unaffected.</span>
+    <span>Generated from Notary’s audit reports (<span class="mono" id="t-gen"></span>). Nothing on this page is typed in by hand.</span>
+  </footer>
+</div>
+
+<script>const DATA = /*DATA*/; const REPRO = /*REPRO*/;</script>
+<script>/*COMMON*/</script>
+<script>
+const all = DATA.rows;
+const orig = all.filter((r) => r.set === 'original' && ['A', 'B', 'C1', 'C2'].includes(r.tag));
+const fresh = all.filter((r) => r.set === 'fresh');
+setText('t-orig', all.filter((r) => r.set === 'original').length);
+setText('t-fresh', fresh.length);
+setText('t-total', all.length);
+setText('t-repro', `${REPRO.identical} of ${REPRO.total}`);
+setText('t-gen', DATA.generatedAt);
+
+const pool = [...orig, ...fresh];
+const by = (rs, tag) => rs.filter((r) => r.tag === tag);
+const METRICS = [
+  { key: 'bugs', label: 'Buggy experiments blocked', better: 'higher', rows: (rs) => rs.filter((r) => r.tag === 'C1' || r.tag === 'C2'), hit: (v) => v.decision === 'blocked' },
+  { key: 'false', label: 'Correct experiments wrongly blocked', better: 'lower', rows: (rs) => rs.filter((r) => r.tag === 'A' || r.tag === 'B'), hit: (v) => v.decision === 'blocked' },
+  { key: 'real', label: 'Real winners certified', better: 'higher', rows: (rs) => by(rs, 'B'), hit: (v) => v.decision === 'certifiable' },
+  { key: 'realClean', label: 'Real winners certified with no warning', better: 'higher', rows: (rs) => by(rs, 'B'), hit: (v) => v.decision === 'certifiable' && !v.warnings.length },
+  { key: 'chance', label: 'Chance winners certified with no warning', better: 'lower', rows: (rs) => by(rs, 'A'), hit: (v) => v.decision === 'certifiable' && !v.warnings.length },
+  { key: 'bias', label: 'Fallback-bug runs whose corrected figure says “winning”', better: 'lower', rows: (rs) => by(rs, 'C2'), hit: (v) => v.asAssignedVerdict === 'winning' },
+  { key: 'quar', label: 'Fallback-bug runs where the left-out users are flagged', better: 'higher', rows: (rs) => by(rs, 'C2'), hit: (v) => v.checks.quarantine === 'fail', oldMissing: true },
+];
+const count = (m, rs, ver) => { const r = m.rows(rs); return { n: r.length, k: r.filter((x) => x[ver] && m.hit(x[ver])).length }; };
+
+/* Scoreboard: paired bars old vs new, both data sets pooled */
+(function score() {
+  const host = fill('score');
+  legend(host, [{ label: 'Old Notary (main)', color: 'var(--old)', swatch: true }, { label: 'New Notary', color: 'var(--new)', swatch: true }]);
+  const W = 720, L = 300, R = 70, T = 6, rowH = 54, H = T + METRICS.length * rowH + 22;
+  const svg = svgIn(host, W, H, 'Paired bars comparing old and new Notary on each benchmark measure');
+  const tip = tooltip(host);
+  const sx = (f) => L + f * (W - L - R);
+  for (const t of [0, .25, .5, .75, 1]) {
+    el('line', { x1: sx(t), x2: sx(t), y1: T, y2: H - 20, stroke: 'var(--grid)' }, svg);
+    el('text', { x: sx(t), y: H - 6, 'text-anchor': 'middle', class: 'axis' }, svg).textContent = `${t * 100}%`;
+  }
+  METRICS.forEach((m, i) => {
+    const y = T + i * rowH + 6;
+    const words = m.label.split(' '); let line = '', lines = [];
+    for (const w of words) { if ((line + ' ' + w).trim().length > 40) { lines.push(line.trim()); line = w; } else line += ' ' + w; }
+    lines.push(line.trim());
+    lines.forEach((ln, j) => { el('text', { x: 0, y: y + 12 + j * 15, class: 'vlabel' }, svg).textContent = ln; });
+    el('text', { x: 0, y: y + 12 + lines.length * 15, class: 'cat-sub' }, svg).textContent = `${m.better} is better`;
+    [['old', 'var(--old)', 0], ['new', 'var(--new)', 1]].forEach(([ver, color, j]) => {
+      const c = count(m, pool, ver), by_ = y + j * 20, f = c.n ? c.k / c.n : 0;
+      const missing = ver === 'old' && m.oldMissing;
+      if (missing) {
+        el('text', { x: sx(0) + 4, y: by_ + 12, class: 'axis' }, svg).textContent = 'no such check in the old version';
+        return;
+      }
+      const w = Math.max(sx(f) - sx(0), 2);
+      const bar = el('rect', { x: sx(0), y: by_, width: w, height: 16, rx: 3, fill: color }, svg);
+      el('text', { x: sx(0) + w + 6, y: by_ + 12, class: 'vlabel' }, svg).textContent = `${c.k}/${c.n}`;
+      bindHover(bar, tip, svg, `<b>${m.label}</b><br>${ver === 'old' ? 'Old' : 'New'} Notary: ${c.k} of ${c.n} (${pct(f)})<br>Original set: ${count(m, orig, ver).k}/${count(m, orig, ver).n} · fresh set: ${count(m, fresh, ver).k}/${count(m, fresh, ver).n}`, { x: sx(0) + w, y: by_ });
+    });
+  });
+  const g = (k) => METRICS.find((m) => m.key === k);
+  const o = (k) => count(g(k), pool, 'old'), n = (k) => count(g(k), pool, 'new');
+  fill('tk-score').innerHTML =
+    `Pooled over both data sets. The safety numbers held: bugs blocked ${o('bugs').k}/${o('bugs').n} → <b>${n('bugs').k}/${n('bugs').n}</b>, correct experiments wrongly blocked ${o('false').k}/${o('false').n} → <b>${n('false').k}/${n('false').n}</b>. ` +
+    `The misleading corrected figure in the fallback bug went from ${o('bias').k}/${o('bias').n} to <b>${n('bias').k}/${n('bias').n}</b>. The new quarantine check flagged <b>${n('quar').k}/${n('quar').n}</b> fallback-bug runs. ` +
+    `Chance winners certified with no warning went from ${o('chance').k}/${o('chance').n} to <b>${n('chance').k}/${n('chance').n}</b>. The cost: real winners certified with no warning fell from ${o('realClean').k}/${o('realClean').n} to <b>${n('realClean').k}/${n('realClean').n}</b>. Those still certify, but need a person to accept the warning.`;
+})();
+
+/* Fix 1: corrected chance-to-win in C2, old -> new, per experiment */
+(function bias() {
+  const host = fill('bias');
+  const rs = pool.filter((r) => r.tag === 'C2').sort((a, b) => a.id - b.id);
+  legend(host, [{ label: 'Old corrected figure', color: 'var(--old)', shape: 'ring' }, { label: 'New corrected figure', color: 'var(--new)', shape: 'circle' }, { label: '95%: reads as a winner', color: 'var(--ref)', dash: '4 3' }]);
+  const W = 720, L = 120, R = 30, T = 10, rowH = 22, H = T + rs.length * rowH + 34;
+  const svg = svgIn(host, W, H, 'Corrected chance to win for each fallback-bug experiment, old and new Notary');
+  const tip = tooltip(host);
+  const sx = (p) => L + p * (W - L - R);
+  for (const t of [0, .25, .5, .75, 1]) {
+    el('line', { x1: sx(t), x2: sx(t), y1: T, y2: H - 28, stroke: 'var(--grid)' }, svg);
+    el('text', { x: sx(t), y: H - 12, 'text-anchor': 'middle', class: 'axis' }, svg).textContent = `${t * 100}%`;
+  }
+  el('line', { x1: sx(.95), x2: sx(.95), y1: T, y2: H - 28, stroke: 'var(--ref)', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 }, svg);
+  el('text', { x: (L + W - R) / 2, y: H, 'text-anchor': 'middle', class: 'axis-title' }, svg).textContent = 'CORRECTED CHANCE THE VARIANT WINS (TRUE RATES ARE EQUAL)';
+  rs.forEach((r, i) => {
+    const y = T + i * rowH + rowH / 2, a = r.old.asAssignedChance, b = r.new.asAssignedChance;
+    el('text', { x: L - 10, y: y + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = `exp ${r.id} · ${r.set === 'fresh' ? 'fresh' : 'orig'}`;
+    if (a == null || b == null) return;
+    el('line', { x1: sx(a), x2: sx(b), y1: y, y2: y, stroke: 'var(--faint)', 'stroke-width': 1.5 }, svg);
+    marker(svg, 'ring', sx(a), y, 'var(--old)', 4.5);
+    marker(svg, 'circle', sx(b), y, 'var(--new)', 4.5);
+    const hit = el('rect', { x: L, y: y - rowH / 2, width: W - L - R, height: rowH, fill: 'transparent' }, svg);
+    bindHover(hit, tip, svg, `<b>Exp ${r.id}</b> (${r.set}, seed ${r.seed})<br>Old: ${pct(a)} (${r.old.asAssignedVerdict})<br>New: ${pct(b)} (${r.new.asAssignedVerdict})<br>${r.new.multiValue} users reported two variants`, { x: sx(b), y });
+  });
+  const oldWin = rs.filter((r) => r.old.asAssignedVerdict === 'winning').length, newWin = rs.filter((r) => r.new.asAssignedVerdict === 'winning').length;
+  const down = rs.filter((r) => r.new.asAssignedChance < r.old.asAssignedChance).length;
+  fill('tk-bias').innerHTML =
+    `In the fallback bug both variants convert equally, so a corrected figure above 95% is wrong. The old version left out users who reported two variants, as Flagsmith does, and those were mostly control’s returning publishers. ` +
+    `It read “winning” in <b>${oldWin} of ${rs.length}</b> runs. Counting them at their real assignment, the new version reads “winning” in <b>${newWin} of ${rs.length}</b>, and the figure fell in ${down} of ${rs.length} runs. ` +
+    `Any run still above 95% now counts every user in their assigned arm, so what’s left is chance in the true data, the same kind of chance winner as in scenario A.`;
+})();
+
+/* Numbers by data set */
+(function table() {
+  const t = fill('score-tbl');
+  const head = ['measure', 'original · old', 'original · new', 'fresh · old', 'fresh · new'];
+  const thead = document.createElement('thead'); const tr = document.createElement('tr');
+  head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'num'; tr.appendChild(th); });
+  thead.appendChild(tr); t.appendChild(thead);
+  const tb = document.createElement('tbody');
+  for (const m of METRICS) {
+    const row = document.createElement('tr');
+    const cells = [m.label];
+    for (const rs of [orig, fresh]) for (const ver of ['old', 'new']) {
+      const c = count(m, rs, ver);
+      cells.push(ver === 'old' && m.oldMissing ? '—' : `${c.k} / ${c.n}`);
+    }
+    cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i) td.className = 'num'; row.appendChild(td); });
+    tb.appendChild(row);
+  }
+  t.appendChild(tb);
+})();
+
+/* What did not change */
+(function same() {
+  const changed = all.filter((r) => r.old.decision !== r.new.decision);
+  setText('n-decisions', `${all.length - changed.length} of ${all.length} paired audits reached the same decision (certifiable, don’t ship or no winner) in both versions` +
+    (changed.length ? `; ${changed.length} changed: exp ${changed.map((r) => `${r.id} (${r.old.decision} → ${r.new.decision})`).join(', ')}.` : '. The fixes add evidence and warnings; they didn’t flip a verdict in this sample.'));
+  const c1 = pool.filter((r) => r.tag === 'C1');
+  const srmOnly = c1.filter((r) => r.new.checks.srm === 'fail' && r.new.checks.assignment !== 'fail' && r.new.checks.certified !== 'fail' && r.new.checks.quarantine !== 'fail').length;
+  setText('n-c1', `In ${srmOnly} of ${c1.length} wrong-event runs the new version still blocks on the sample-ratio check alone. Users who were never exposed can’t be corrected for, and neither new check addresses that.`);
+  const fw = pool.filter((r) => r.new.checks.fragility === 'warn');
+  setText('n-frag', `The fragility check warned on ${fw.length} audits. A warning still allows certification: approval now has to name it (--accept fragility). It reduces the risk of a chance winner slipping through unnoticed, but doesn’t remove it.`);
+})();
+
+runTable('tbl', all.filter((r) => JSON.stringify([r.old.decision, r.old.warnings, r.old.asAssignedVerdict]) !== JSON.stringify([r.new.decision, r.new.warnings, r.new.asAssignedVerdict]) || r.new.checks.quarantine === 'fail'), [
+  ['exp id', (r) => r.id], ['set', (r) => r.set], ['scenario', (r) => r.tag],
+  ['old verdict', (r) => STATE[stateOf(r.old)].label], ['new verdict', (r) => STATE[stateOf(r.new)].label],
+  ['old corrected', (r) => `${pct(r.old.asAssignedChance)} ${r.old.asAssignedVerdict ?? ''}`, true], ['new corrected', (r) => `${pct(r.new.asAssignedChance)} ${r.new.asAssignedVerdict ?? ''}`, true],
+  ['quarantine', (r) => r.new.checks.quarantine], ['fragility', (r) => r.new.checks.fragility], ['new warnings', (r) => r.new.warnings.join(', ') || '–'],
+]);
+</script>

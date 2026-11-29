@@ -209,9 +209,11 @@ describe('runAudit', () => {
       ['assignment', 'pass'],
       ['certified', 'pass'],
       ['srm', 'pass'],
+      ['quarantine', 'pass'],
       ['multiplicity', 'pass'],
       ['guardrails', 'skipped'],
       ['falsewin', 'pass'],
+      ['fragility', 'pass'],
     ]);
     expect(report.experiment.optionIds).toEqual({ buy_now: 11 });
     expect(report.reported?.asOf).toBe(asOf.toISOString());
